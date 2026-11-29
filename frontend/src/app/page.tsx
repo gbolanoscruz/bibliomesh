@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import {
+  AudiovisualResource,
   biblioApi,
   BibliographicTitle,
   DashboardStats,
@@ -82,6 +83,13 @@ export default function HomePage() {
   const [banner, setBanner] = useState<{ type: "ok" | "err"; msg: string } | null>(
     null
   );
+
+  // Audiovisuals & didactic materials state
+  const [catalogView, setCatalogView] = useState<"books" | "audiovisuals">("books");
+  const [audiovisuals, setAudiovisuals] = useState<AudiovisualResource[]>([]);
+  const [avPage, setAvPage] = useState(0);
+  const [avTotalPages, setAvTotalPages] = useState(0);
+  const [avTotalElements, setAvTotalElements] = useState(0);
 
   // Reader school selection persisted in cookie + Admin session
   const [schools, setSchools] = useState<SchoolOption[]>([]);
@@ -165,6 +173,30 @@ export default function HomePage() {
     }
   }
 
+  async function loadAudiovisuals(
+    q = searchQuery,
+    schoolCode = selectedSchoolCode,
+    targetPage = avPage
+  ) {
+    setLoadingTitles(true);
+    try {
+      const paged = await biblioApi.searchAudiovisualsPaged(
+        q,
+        schoolCode || undefined,
+        targetPage,
+        24
+      );
+      setAudiovisuals(paged.items);
+      setAvPage(paged.page);
+      setAvTotalPages(paged.totalPages);
+      setAvTotalElements(paged.totalElements);
+    } catch {
+      // handled silently
+    } finally {
+      setLoadingTitles(false);
+    }
+  }
+
   useEffect(() => {
     const existingSession = loadAdminSession();
     setAdminSession(existingSession);
@@ -185,7 +217,7 @@ export default function HomePage() {
       saveSchoolCodeCookie(initialSchool);
     }
 
-    refreshAll("", initialSchool);
+    refreshAll("", initialSchool, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -193,10 +225,14 @@ export default function HomePage() {
     const normalized = code.trim().toUpperCase();
     setSelectedSchoolCode(normalized);
     setPage(0);
+    setAvPage(0);
     if (normalized) {
       saveSchoolCodeCookie(normalized);
     }
     refreshAll(searchQuery, normalized, 0);
+    if (catalogView === "audiovisuals") {
+      loadAudiovisuals(searchQuery, normalized, 0);
+    }
   }
 
   async function handleAdminLogin(e: FormEvent) {
@@ -204,13 +240,7 @@ export default function HomePage() {
     setLoggingIn(true);
     setBanner(null);
     try {
-      const apiWithAuth = biblioApi as typeof biblioApi & {
-        loginAdmin?: (payload: { email: string; password: string }) => Promise<AdminSession>;
-      };
-      if (!apiWithAuth.loginAdmin) {
-        throw new Error("Falta implementar loginAdmin en frontend/src/lib/api.ts");
-      }
-      const session = await apiWithAuth.loginAdmin({
+      const session = await biblioApi.loginAdmin({
         email: loginEmail.trim(),
         password: loginPassword,
       });
@@ -232,7 +262,7 @@ export default function HomePage() {
         type: "ok",
         msg: `Sesión iniciada como ${session.fullName || session.email} (${session.role}).`,
       });
-      await refreshAll(searchQuery, targetSchool);
+      await refreshAll(searchQuery, targetSchool, 0);
     } catch (err) {
       setBanner({
         type: "err",
@@ -262,15 +292,6 @@ export default function HomePage() {
     if (!isAdmin) return;
     setBanner(null);
     try {
-      const apiWithStatus = biblioApi as typeof biblioApi & {
-        updateCopyStatus?: (
-          copyId: number,
-          payload: { status: string; reason: string }
-        ) => Promise<void>;
-      };
-      if (!apiWithStatus.updateCopyStatus) {
-        throw new Error("Falta implementar updateCopyStatus en frontend/src/lib/api.ts");
-      }
       await biblioApi.updateCopyStatus(copyId, {
         status,
         unavailableReason: status,
@@ -689,147 +710,250 @@ export default function HomePage() {
           )}
 
           <main className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCatalogView("books");
+                  refreshAll(searchQuery, selectedSchoolCode, 0);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                  catalogView === "books"
+                    ? "bg-emerald-500 text-slate-950"
+                    : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                📚 Libros ({totalElements.toLocaleString()})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCatalogView("audiovisuals");
+                  loadAudiovisuals(searchQuery, selectedSchoolCode, 0);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                  catalogView === "audiovisuals"
+                    ? "bg-sky-500 text-slate-950"
+                    : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                🎬 Audiovisuales y Material Didáctico
+                {avTotalElements > 0 ? ` (${avTotalElements.toLocaleString()})` : ""}
+              </button>
+            </div>
+
             <div className="flex gap-2">
               <input
                 value={searchQuery}
                 onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPage(0);
-                  refreshAll(e.target.value, selectedSchoolCode, 0);
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  if (catalogView === "books") {
+                    setPage(0);
+                    refreshAll(val, selectedSchoolCode, 0);
+                  } else {
+                    setAvPage(0);
+                    loadAudiovisuals(val, selectedSchoolCode, 0);
+                  }
                 }}
-                placeholder="Buscar libros por título, autor, ISBN o inscripción..."
+                placeholder={
+                  catalogView === "books"
+                    ? "Buscar libros por título, autor, ISBN o inscripción..."
+                    : "Buscar láminas, mapas, DVDs, fichas, autor o inscripción..."
+                }
                 className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm"
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {titles.map((t) => (
-                <article
-                  key={t.id}
-                  className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900 p-4"
-                >
-                  <div>
-                    <div className="mb-1 flex items-center justify-between gap-2 text-xs text-slate-400">
-                      <span>
-                        {t.deweyCode || "-"} {t.cutterCode || ""}
-                      </span>
-                      <span>{t.isbn || "Sin ISBN"}</span>
-                    </div>
+            {catalogView === "books" && (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {titles.map((t) => (
+                    <article
+                      key={t.id}
+                      className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900 p-4"
+                    >
+                      <div>
+                        <div className="mb-1 flex items-center justify-between gap-2 text-xs text-slate-400">
+                          <span>
+                            {t.deweyCode || "-"} {t.cutterCode || ""}
+                          </span>
+                          <span>{t.isbn || "Sin ISBN"}</span>
+                        </div>
 
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="text-base font-semibold text-white">
-                          {t.title}
-                        </h3>
-                        <p className="text-sm text-slate-400">
-                          {t.author || "Autor no registrado"}
-                          {t.publicationYear ? ` (${t.publicationYear})` : ""}
-                        </p>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="text-base font-semibold text-white">
+                              {t.title}
+                            </h3>
+                            <p className="text-sm text-slate-400">
+                              {t.author || "Autor no registrado"}
+                              {t.publicationYear ? ` (${t.publicationYear})` : ""}
+                            </p>
+                          </div>
+
+                          <BookCoverThumbnail coverUrl={t.coverUrl} title={t.title} />
+                        </div>
                       </div>
 
-                      <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="text-base font-semibold text-white">
-                          {t.title}
-                        </h3>
-                        <p className="text-sm text-slate-400">
-                          {t.author || "Autor no registrado"}
-                          {t.publicationYear ? ` (${t.publicationYear})` : ""}
-                        </p>
-                      </div>
+                      <div className="mt-4 border-t border-slate-800 pt-3">
+                        <div className="mb-2 flex flex-wrap gap-1.5">
+                          {t.copies.map((c) => (
+                            <span
+                              key={c.id}
+                              className={`rounded px-2 py-0.5 font-mono text-xs ${
+                                c.status === "AVAILABLE"
+                                  ? "bg-emerald-950 text-emerald-300"
+                                  : "bg-amber-950 text-amber-300"
+                              }`}
+                            >
+                              {c.inscriptionNumber} · {c.status}
+                            </span>
+                          ))}
+                        </div>
 
-                      <BookCoverThumbnail coverUrl={t.coverUrl} title={t.title} />
-                    </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 border-t border-slate-800 pt-3">
-                    <div className="mb-2 flex flex-wrap gap-1.5">
-                      {t.copies.map((c) => (
-                        <span
-                          key={c.id}
-                          className={`rounded px-2 py-0.5 font-mono text-xs ${
-                            c.status === "AVAILABLE"
-                              ? "bg-emerald-950 text-emerald-300"
-                              : "bg-amber-950 text-amber-300"
-                          }`}
-                        >
-                          {c.inscriptionNumber} · {c.status}
-                        </span>
-                      ))}
-                    </div>
-
-                    {isAdmin && (
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await biblioApi.addCopy(t.id);
-                            await refreshAll();
-                          }}
-                          className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium hover:bg-slate-700"
-                        >
-                          + Duplicar copia
-                        </button>
-                        {t.copies[0] && (
-                          <>
+                        {isAdmin && (
+                          <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
-                              onClick={() =>
-                                queueBookLabel(t, t.copies[0].inscriptionNumber)
-                              }
-                              className="rounded-lg bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/25"
+                              onClick={async () => {
+                                await biblioApi.addCopy(t.id);
+                                await refreshAll();
+                              }}
+                              className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium hover:bg-slate-700"
                             >
-                              Etiqueta lomo
+                              + Duplicar copia
                             </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleMarkCopyUnavailable(
-                                  t.copies[0].id,
-                                  t.copies[0].inscriptionNumber,
-                                  "WITHDRAWN"
-                                )
-                              }
-                              className="rounded-lg bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25"
-                            >
-                              Marcar no disponible
-                            </button>
-                          </>
+                            {t.copies[0] && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    queueBookLabel(t, t.copies[0].inscriptionNumber)
+                                  }
+                                  className="rounded-lg bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/25"
+                                >
+                                  Etiqueta lomo
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleMarkCopyUnavailable(
+                                      t.copies[0].id,
+                                      t.copies[0].inscriptionNumber,
+                                      "WITHDRAWN"
+                                    )
+                                  }
+                                  className="rounded-lg bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25"
+                                >
+                                  Marcar no disponible
+                                </button>
+                              </>
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
+                    </article>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4 text-sm text-slate-400">
+                  <span>
+                    {loadingTitles
+                      ? "Cargando catálogo..."
+                      : `Mostrando ${titles.length} de ${totalElements.toLocaleString()} títulos (página ${
+                          totalPages === 0 ? 0 : page + 1
+                        } de ${totalPages})`}
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={loadingTitles || page <= 0}
+                      onClick={() =>
+                        refreshAll(searchQuery, selectedSchoolCode, page - 1)
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      ← Anterior
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loadingTitles || page + 1 >= totalPages}
+                      onClick={() =>
+                        refreshAll(searchQuery, selectedSchoolCode, page + 1)
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      Siguiente →
+                    </button>
                   </div>
-                </article>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4 text-sm text-slate-400">
-              <span>
-                {loadingTitles
-                  ? "Cargando catálogo..."
-                  : `Mostrando ${titles.length} de ${totalElements.toLocaleString()} títulos (página ${
-                      totalPages === 0 ? 0 : page + 1
-                    } de ${totalPages})`}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={loadingTitles || page <= 0}
-                  onClick={() => refreshAll(searchQuery, selectedSchoolCode, page - 1)}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-                >
-                  ← Anterior
-                </button>
-                <button
-                  type="button"
-                  disabled={loadingTitles || page + 1 >= totalPages}
-                  onClick={() => refreshAll(searchQuery, selectedSchoolCode, page + 1)}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-                >
-                  Siguiente →
-                </button>
-              </div>
-            </div>
+                </div>
+              </>
+            )}
+
+            {catalogView === "audiovisuals" && (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {audiovisuals.map((av) => (
+                    <article
+                      key={av.id}
+                      className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900 p-4"
+                    >
+                      <div>
+                        <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                          <span className="rounded bg-sky-950 px-2 py-0.5 font-semibold text-sky-300">
+                            {av.itemType}
+                          </span>
+                          <span className="font-mono text-slate-400">
+                            {av.inscriptionNumber}
+                          </span>
+                        </div>
+                        <h3 className="mt-2 text-base font-semibold text-white">
+                          {av.description || av.itemType}
+                        </h3>
+                        <p className="text-sm text-slate-400">
+                          {[av.author, av.publisher, av.country, av.publicationYear]
+                            .filter(Boolean)
+                            .join(" · ") || "Sin metadatos adicionales"}
+                        </p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4 text-sm text-slate-400">
+                  <span>
+                    {loadingTitles
+                      ? "Cargando material didáctico..."
+                      : `Mostrando ${audiovisuals.length} de ${avTotalElements.toLocaleString()} recursos (página ${
+                          avTotalPages === 0 ? 0 : avPage + 1
+                        } de ${avTotalPages})`}
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={loadingTitles || avPage <= 0}
+                      onClick={() =>
+                        loadAudiovisuals(searchQuery, selectedSchoolCode, avPage - 1)
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      ← Anterior
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loadingTitles || avPage + 1 >= avTotalPages}
+                      onClick={() =>
+                        loadAudiovisuals(searchQuery, selectedSchoolCode, avPage + 1)
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      Siguiente →
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
           </main>
         </div>
       )}

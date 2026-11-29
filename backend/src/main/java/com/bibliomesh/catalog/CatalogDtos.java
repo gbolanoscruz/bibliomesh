@@ -117,4 +117,23 @@ public final class CatalogDtos {
         long totalElements,
         int totalPages
     ) {}
+
+    public record AudiovisualResponse(
+        Long id,
+        String inscriptionNumber,
+        String itemType,
+        String description,
+        String author,
+        String publisher,
+        String country,
+        String publicationYear
+    ) {}
+
+    public record PagedAudiovisualsResponse(
+        List<AudiovisualResponse> items,
+        int page,
+        int size,
+        long totalElements,
+        int totalPages
+    ) {}
 }

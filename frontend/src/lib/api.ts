@@ -207,6 +207,22 @@ export const biblioApi = {
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     }),
+
+    searchAudiovisualsPaged: (
+    q = "",
+    schoolCode?: string,
+    page = 0,
+    size = 24
+  ) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (schoolCode) params.set("school", schoolCode);
+    params.set("page", String(page));
+    params.set("size", String(size));
+    return requestJson<PagedAudiovisualsResponse>(
+      `/api/catalog/audiovisuals?${params.toString()}`
+    );
+  },
 };
 
 export interface PatronRecord {
@@ -273,6 +289,25 @@ export interface UpdateCopyStatusPayload {
   unavailableNotes?: string;
   physicalCondition?: "EXCELLENT" | "GOOD" | "FAIR" | "POOR";
   inLibrary?: boolean;
+}
+
+export interface AudiovisualResource {
+  id: number;
+  inscriptionNumber: string;
+  itemType: string;
+  description: string | null;
+  author: string | null;
+  publisher: string | null;
+  country: string | null;
+  publicationYear: string | null;
+}
+
+export interface PagedAudiovisualsResponse {
+  items: AudiovisualResource[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 }
 
 function getAuthHeaders(): Record<string, string> {
