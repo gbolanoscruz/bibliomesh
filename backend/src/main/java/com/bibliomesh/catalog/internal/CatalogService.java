@@ -22,16 +22,19 @@ public class CatalogService {
     private final BookCopyRepository copyRepository;
     private final LibrarySettingsRepository settingsRepository;
     private final IsbnLookupService isbnLookupService;
+    private final AudiovisualResourceRepository audiovisualRepository;
 
     public CatalogService(
             BibliographicTitleRepository titleRepository,
             BookCopyRepository copyRepository,
+            AudiovisualResourceRepository audiovisualRepository,
             LibrarySettingsRepository settingsRepository,
             IsbnLookupService isbnLookupService) {
         this.titleRepository = titleRepository;
         this.copyRepository = copyRepository;
         this.settingsRepository = settingsRepository;
         this.isbnLookupService = isbnLookupService;
+        this.audiovisualRepository = audiovisualRepository;
     }
 
     @Transactional
@@ -214,5 +217,34 @@ public class CatalogService {
         copy.setUpdatedAt(java.time.OffsetDateTime.now());
         BookCopy saved = copyRepository.save(copy);
         return toCopyResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public com.bibliomesh.catalog.CatalogDtos.PagedAudiovisualsResponse searchAudiovisuals(
+            String query, String schoolCode, int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 100);
+        var pageable = org.springframework.data.domain.PageRequest.of(safePage, safeSize);
+        var resPage = audiovisualRepository.searchPaged(
+                trimOrNull(query), trimOrNull(schoolCode), pageable);
+
+        var items = resPage.getContent().stream()
+                .map(ar -> new com.bibliomesh.catalog.CatalogDtos.AudiovisualResponse(
+                        ar.getId(),
+                        ar.getInscriptionNumber(),
+                        ar.getItemType(),
+                        ar.getDescription(),
+                        ar.getAuthor(),
+                        ar.getPublisher(),
+                        ar.getCountry(),
+                        ar.getPublicationYear()))
+                .toList();
+
+        return new com.bibliomesh.catalog.CatalogDtos.PagedAudiovisualsResponse(
+                items,
+                resPage.getNumber(),
+                resPage.getSize(),
+                resPage.getTotalElements(),
+                resPage.getTotalPages());
     }
 }

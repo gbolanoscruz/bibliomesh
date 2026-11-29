@@ -94,4 +94,13 @@ public class CatalogController {
     public LibrarySettingsResponse updateSettings(@Valid @RequestBody UpdateSettingsRequest request) {
         return catalogService.updateSettings(request);
     }
+
+    @GetMapping("/audiovisuals")
+    public com.bibliomesh.catalog.CatalogDtos.PagedAudiovisualsResponse searchAudiovisuals(
+            @RequestParam(name = "q", required = false) String query,
+            @RequestParam(name = "school", required = false) String school,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "24") int size) {
+        return catalogService.searchAudiovisuals(query, school, page, size);
+    }
 }
