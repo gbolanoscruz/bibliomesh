@@ -234,6 +234,26 @@ export const biblioApi = {
       `/api/catalog/audiovisuals?${params.toString()}`
     );
   },
+  listAdminUsers: (schoolId?: number) => {
+    const query = schoolId ? `?schoolId=${schoolId}` : "";
+    return requestJson<AdminUserRecord[]>(`/api/auth/users${query}`, {
+      headers: getAuthHeaders(),
+    });
+  },
+
+  createAdminUser: (payload: CreateAdminUserPayload) =>
+    requestJson<AdminUserRecord>("/api/auth/users", {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    }),
+
+  setAdminUserActive: (userId: number, active: boolean) =>
+    requestJson<AdminUserRecord>(`/api/auth/users/${userId}/active`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ active }),
+    }),
 };
 
 export interface PatronRecord {
@@ -331,4 +351,23 @@ function getAuthHeaders(): Record<string, string> {
   } catch {
     return {};
   }
+  
+}
+
+export interface AdminUserRecord {
+  id: number;
+  email: string;
+  fullName: string;
+  role: "SUPER_ADMIN" | "SCHOOL_ADMIN" | "LIBRARIAN";
+  schoolId: number | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface CreateAdminUserPayload {
+  email: string;
+  password: string;
+  fullName: string;
+  role: "SUPER_ADMIN" | "SCHOOL_ADMIN" | "LIBRARIAN";
+  schoolId?: number | null;
 }
