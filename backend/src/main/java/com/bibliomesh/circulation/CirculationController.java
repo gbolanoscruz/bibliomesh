@@ -1,5 +1,6 @@
 package com.bibliomesh.circulation;
 
+import com.bibliomesh.auth.AuthTokenVerifier;
 import com.bibliomesh.circulation.CirculationDtos.CheckoutRequest;
 import com.bibliomesh.circulation.CirculationDtos.DashboardStatsResponse;
 import com.bibliomesh.circulation.CirculationDtos.LoanResponse;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,9 +24,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class CirculationController {
 
     private final CirculationService circulationService;
+    private final AuthTokenVerifier authTokenVerifier;
 
-    public CirculationController(CirculationService circulationService) {
+    public CirculationController(
+            CirculationService circulationService,
+            AuthTokenVerifier authTokenVerifier) {
         this.circulationService = circulationService;
+        this.authTokenVerifier = authTokenVerifier;
     }
 
     @GetMapping("/stats")
@@ -33,35 +39,49 @@ public class CirculationController {
     }
 
     @GetMapping("/loans/active")
-    public List<LoanResponse> listActiveLoans() {
+    public List<LoanResponse> listActiveLoans(
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        authTokenVerifier.requireAdmin(authorization);
         return circulationService.listActiveLoans();
     }
 
     @GetMapping("/loans/history")
-    public List<LoanResponse> listReturnedHistory() {
+    public List<LoanResponse> listReturnedHistory(
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        authTokenVerifier.requireAdmin(authorization);
         return circulationService.listRecentReturnedLoans();
     }
 
     @PostMapping("/loans")
     @ResponseStatus(HttpStatus.CREATED)
-    public LoanResponse checkout(@Valid @RequestBody CheckoutRequest request) {
+    public LoanResponse checkout(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @Valid @RequestBody CheckoutRequest request) {
+        authTokenVerifier.requireAdmin(authorization);
         return circulationService.checkout(request);
     }
 
     @PostMapping("/returns")
-    public LoanResponse returnItem(@Valid @RequestBody ReturnRequest request) {
+    public LoanResponse returnItem(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @Valid @RequestBody ReturnRequest request) {
+        authTokenVerifier.requireAdmin(authorization);
         return circulationService.returnItem(request.itemCode());
     }
 
     @GetMapping("/room-consultations")
-    public List<RoomConsultationResponse> listRecentRoomConsultations() {
+    public List<RoomConsultationResponse> listRecentRoomConsultations(
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        authTokenVerifier.requireAdmin(authorization);
         return circulationService.listRecentRoomConsultations();
     }
 
     @PostMapping("/room-consultations")
     @ResponseStatus(HttpStatus.CREATED)
     public RoomConsultationResponse registerRoomConsultation(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
             @Valid @RequestBody RoomConsultationRequest request) {
+        authTokenVerifier.requireAdmin(authorization);
         return circulationService.registerRoomConsultation(request);
     }
 }

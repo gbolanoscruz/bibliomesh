@@ -152,15 +152,22 @@ export const biblioApi = {
   }) =>
     requestJson<BibliographicTitle>("/api/catalog/titles", {
       method: "POST",
+      headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     }),
+
   addCopy: (titleId: number, inscriptionNumber?: string) =>
     requestJson<BookCopy>(`/api/catalog/titles/${titleId}/copies`, {
       method: "POST",
+      headers: getAuthHeaders(),
       body: JSON.stringify({ inscriptionNumber: inscriptionNumber || null }),
     }),
+
   listActiveLoans: () =>
-    requestJson<LoanRecord[]>("/api/circulation/loans/active"),
+    requestJson<LoanRecord[]>("/api/circulation/loans/active", {
+      headers: getAuthHeaders(),
+    }),
+
   checkout: (payload: {
     patronIdentification: string;
     itemCode: string;
@@ -168,20 +175,29 @@ export const biblioApi = {
   }) =>
     requestJson<LoanRecord>("/api/circulation/loans", {
       method: "POST",
+      headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     }),
+
   returnItem: (itemCode: string) =>
     requestJson<LoanRecord>("/api/circulation/returns", {
       method: "POST",
+      headers: getAuthHeaders(),
       body: JSON.stringify({ itemCode }),
     }),
+
   registerRoomConsultation: (inscriptionNumber: string) =>
     requestJson("/api/circulation/room-consultations", {
       method: "POST",
+      headers: getAuthHeaders(),
       body: JSON.stringify({ inscriptionNumber }),
     }),
-    listPatrons: (q = "") =>
-    requestJson<PatronRecord[]>(`/api/patrons?q=${encodeURIComponent(q)}`),
+
+  listPatrons: (q = "") =>
+    requestJson<PatronRecord[]>(`/api/patrons?q=${encodeURIComponent(q)}`, {
+      headers: getAuthHeaders(),
+    }),
+
   upsertPatron: (payload: {
     identificationNumber: string;
     firstName: string;
@@ -195,6 +211,7 @@ export const biblioApi = {
   }) =>
     requestJson<PatronRecord>("/api/patrons", {
       method: "POST",
+      headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     }),
   listTechResources: (q = "") =>
@@ -254,6 +271,7 @@ export const biblioApi = {
       headers: getAuthHeaders(),
       body: JSON.stringify({ active }),
     }),
+    
 };
 
 export interface PatronRecord {

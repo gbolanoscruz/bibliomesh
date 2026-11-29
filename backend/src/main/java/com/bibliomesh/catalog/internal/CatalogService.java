@@ -23,22 +23,34 @@ public class CatalogService {
     private final LibrarySettingsRepository settingsRepository;
     private final IsbnLookupService isbnLookupService;
     private final AudiovisualResourceRepository audiovisualRepository;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     public CatalogService(
             BibliographicTitleRepository titleRepository,
             BookCopyRepository copyRepository,
             AudiovisualResourceRepository audiovisualRepository,
             LibrarySettingsRepository settingsRepository,
-            IsbnLookupService isbnLookupService) {
+            IsbnLookupService isbnLookupService,
+            org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
         this.titleRepository = titleRepository;
         this.copyRepository = copyRepository;
         this.settingsRepository = settingsRepository;
         this.isbnLookupService = isbnLookupService;
         this.audiovisualRepository = audiovisualRepository;
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+   @Transactional
+    public TitleResponse createTitleWithFirstCopy(CreateTitleRequest req) {
+        return createTitleWithFirstCopy(req, null);
     }
 
     @Transactional
-    public TitleResponse createTitleWithFirstCopy(CreateTitleRequest req) {
+    public TitleResponse createTitleWithFirstCopy(
+            CreateTitleRequest req,
+            com.bibliomesh.auth.AuthPrincipal principal) {
+        Long targetSchoolId = resolveTargetSchoolId(principal);
+
         BibliographicTitle title = new BibliographicTitle();
         String normalizedIsbn = isbnLookupService.normalizeIsbn(req.isbn());
         title.setIsbn(normalizedIsbn.isEmpty() ? null : normalizedIsbn);
@@ -60,20 +72,91 @@ public class CatalogService {
         title.setMarcExtras(req.marcExtras());
 
         BibliographicTitle savedTitle = titleRepository.save(title);
-        BookCopy firstCopy = createCopyEntity(savedTitle, req.inscriptionNumber(), req.shelfLocation());
+        BookCopy firstCopy = createCopyEntity(
+                savedTitle, req.inscriptionNumber(), req.shelfLocation(), targetSchoolId);
         return toTitleResponse(savedTitle, List.of(firstCopy));
     }
 
     @Transactional
     public BookCopyResponse addCopy(Long titleId, AddCopyRequest req) {
+        return addCopy(titleId, req, null);
+    }
+
+    @Transactional
+    public BookCopyResponse addCopy(
+            Long titleId,
+            AddCopyRequest req,
+            com.bibliomesh.auth.AuthPrincipal principal) {
+        Long targetSchoolId = resolveTargetSchoolId(principal);
         BibliographicTitle title = titleRepository.findById(titleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Title not found: " + titleId));
         String inscription = req != null ? req.inscriptionNumber() : null;
         String shelf = req != null ? req.shelfLocation() : null;
-        BookCopy saved = createCopyEntity(title, inscription, shelf);
+        BookCopy saved = createCopyEntity(title, inscription, shelf, targetSchoolId);
         return toCopyResponse(saved);
     }
 
+    private Long resolveTargetSchoolId(com.bibliomesh.auth.AuthPrincipal principal) {
+        if (principal == null || principal.isSuperAdmin()) {
+            return principal != null ? principal.schoolId() : null;
+        }
+        if (principal.schoolId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Tu cuenta no tiene una biblioteca asignada");
+        }
+        return principal.schoolId();
+    }
+
+    private String nextSchoolInscription(Long schoolId) {
+        return jdbcTemplate.query(
+                """
+                UPDATE schools
+                SET last_inscription_seq = COALESCE(last_inscription_seq, 0) + 1
+                WHERE id = ?
+                RETURNING last_inscription_seq, COALESCE(seq_padding, 5) AS seq_padding
+                """,
+                rs -> {
+                    if (!rs.next()) return null;
+                    long seq = rs.getLong("last_inscription_seq");
+                    int pad = Math.max(1, rs.getInt("seq_padding"));
+                    return String.format("%0" + pad + "d", seq);
+                },
+                schoolId
+        );
+    }
+
+    private BookCopy createCopyEntity(
+            BibliographicTitle title,
+            String requestedInscription,
+            String shelfLocation,
+            Long schoolId) {
+        String inscription = trimOrNull(requestedInscription);
+        if (inscription == null) {
+            if (schoolId != null) {
+                inscription = nextSchoolInscription(schoolId);
+            }
+            if (inscription == null) {
+                LibrarySettings settings = settingsRepository.findSingletonForUpdate()
+                        .orElseThrow(() -> new IllegalStateException("library_settings singleton row not initialized"));
+                inscription = settings.nextInscriptionNumber();
+                settingsRepository.save(settings);
+            }
+        } else if (copyRepository.existsByInscriptionNumberIgnoreCase(inscription)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Inscription number already exists: " + inscription);
+        }
+
+        BookCopy copy = new BookCopy();
+        copy.setTitle(title);
+        copy.setSchoolId(schoolId);
+        copy.setInscriptionNumber(inscription);
+        copy.setBarcode(inscription);
+        copy.setStatus(CopyStatus.AVAILABLE);
+        copy.setShelfLocation(trimOrNull(shelfLocation));
+        return copyRepository.save(copy);
+    }
+
+   
     @Transactional(readOnly = true)
     public com.bibliomesh.catalog.CatalogDtos.PagedTitlesResponse searchTitles(
             String query, String schoolCode, int page, int size) {
@@ -147,27 +230,6 @@ public class CatalogService {
         settings.setDigitalLibraryDriveFolderId(trimOrNull(req.digitalLibraryDriveFolderId()));
         settings.setUpdatedAt(OffsetDateTime.now());
         return toSettingsResponse(settingsRepository.save(settings));
-    }
-
-    private BookCopy createCopyEntity(BibliographicTitle title, String requestedInscription, String shelfLocation) {
-        String inscription = trimOrNull(requestedInscription);
-        if (inscription == null) {
-            LibrarySettings settings = settingsRepository.findSingletonForUpdate()
-                    .orElseThrow(() -> new IllegalStateException("library_settings singleton row not initialized"));
-            inscription = settings.nextInscriptionNumber();
-            settingsRepository.save(settings);
-        } else if (copyRepository.existsByInscriptionNumberIgnoreCase(inscription)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Inscription number already exists: " + inscription);
-        }
-
-        BookCopy copy = new BookCopy();
-        copy.setTitle(title);
-        copy.setInscriptionNumber(inscription);
-        copy.setBarcode(inscription);
-        copy.setStatus(CopyStatus.AVAILABLE);
-        copy.setShelfLocation(trimOrNull(shelfLocation));
-        return copyRepository.save(copy);
     }
 
     private static TitleResponse toTitleResponse(BibliographicTitle t, List<BookCopy> copies) {
