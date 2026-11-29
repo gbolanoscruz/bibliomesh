@@ -232,27 +232,6 @@ public class CatalogService {
         return toSettingsResponse(settingsRepository.save(settings));
     }
 
-    private BookCopy createCopyEntity(BibliographicTitle title, String requestedInscription, String shelfLocation) {
-        String inscription = trimOrNull(requestedInscription);
-        if (inscription == null) {
-            LibrarySettings settings = settingsRepository.findSingletonForUpdate()
-                    .orElseThrow(() -> new IllegalStateException("library_settings singleton row not initialized"));
-            inscription = settings.nextInscriptionNumber();
-            settingsRepository.save(settings);
-        } else if (copyRepository.existsByInscriptionNumberIgnoreCase(inscription)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Inscription number already exists: " + inscription);
-        }
-
-        BookCopy copy = new BookCopy();
-        copy.setTitle(title);
-        copy.setInscriptionNumber(inscription);
-        copy.setBarcode(inscription);
-        copy.setStatus(CopyStatus.AVAILABLE);
-        copy.setShelfLocation(trimOrNull(shelfLocation));
-        return copyRepository.save(copy);
-    }
-
     private static TitleResponse toTitleResponse(BibliographicTitle t, List<BookCopy> copies) {
         return new TitleResponse(
                 t.getId(), t.getIsbn(), t.getTitle(), t.getSubtitle(), t.getPreferredTitle(),
