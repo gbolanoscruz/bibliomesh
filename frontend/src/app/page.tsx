@@ -757,7 +757,28 @@ export default function HomePage() {
                 {avTotalElements > 0 ? ` (${avTotalElements.toLocaleString()})` : ""}
               </button>
             </div>
-
+            <div className="flex gap-2">
+              <input
+                value={searchQuery}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  if (catalogView === "books") {
+                    setPage(0);
+                    refreshAll(val, selectedSchoolCode, 0);
+                  } else {
+                    setAvPage(0);
+                    loadAudiovisuals(val, selectedSchoolCode, 0);
+                  }
+                }}
+                placeholder={
+                  catalogView === "books"
+                    ? "Buscar libros por título, autor, ISBN o inscripción..."
+                    : "Buscar láminas, mapas, DVDs, fichas, autor o inscripción..."
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm"
+              />
+            </div>      
             {catalogView === "books" && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <button
