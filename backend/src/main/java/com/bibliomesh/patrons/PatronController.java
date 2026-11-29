@@ -1,5 +1,6 @@
 package com.bibliomesh.patrons;
 
+import com.bibliomesh.auth.AuthTokenVerifier;
 import com.bibliomesh.patrons.PatronDtos.PatronResponse;
 import com.bibliomesh.patrons.PatronDtos.UpsertPatronRequest;
 import com.bibliomesh.patrons.internal.PatronService;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -21,30 +23,46 @@ import org.springframework.web.bind.annotation.RestController;
 public class PatronController {
 
     private final PatronService patronService;
+    private final AuthTokenVerifier authTokenVerifier;
 
-    public PatronController(PatronService patronService) {
+    public PatronController(
+            PatronService patronService,
+            AuthTokenVerifier authTokenVerifier) {
         this.patronService = patronService;
+        this.authTokenVerifier = authTokenVerifier;
     }
 
     @GetMapping
-    public List<PatronResponse> search(@RequestParam(name = "q", required = false) String query) {
+    public List<PatronResponse> search(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @RequestParam(name = "q", required = false) String query) {
+        authTokenVerifier.requireAdmin(authorization);
         return patronService.search(query);
     }
 
     @GetMapping("/{identificationNumber}")
-    public PatronResponse getByIdentification(@PathVariable String identificationNumber) {
+    public PatronResponse getByIdentification(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @PathVariable String identificationNumber) {
+        authTokenVerifier.requireAdmin(authorization);
         return patronService.getByIdentification(identificationNumber);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PatronResponse upsert(@Valid @RequestBody UpsertPatronRequest request) {
+    public PatronResponse upsert(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @Valid @RequestBody UpsertPatronRequest request) {
+        authTokenVerifier.requireAdmin(authorization);
         return patronService.upsert(request);
     }
 
     @DeleteMapping("/{identificationNumber}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deactivate(@PathVariable String identificationNumber) {
+    public void deactivate(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @PathVariable String identificationNumber) {
+        authTokenVerifier.requireAdmin(authorization);
         patronService.deactivate(identificationNumber);
     }
 }
