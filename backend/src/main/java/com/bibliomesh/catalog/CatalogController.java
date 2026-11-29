@@ -73,8 +73,8 @@ public class CatalogController {
     public TitleResponse createTitle(
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @Valid @RequestBody CreateTitleRequest request) {
-        authTokenVerifier.requireAdmin(authorization);
-        return catalogService.createTitleWithFirstCopy(request);
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return catalogService.createTitleWithFirstCopy(request, principal);
     }
 
     @PostMapping("/titles/{id}/copies")
@@ -83,8 +83,8 @@ public class CatalogController {
             @PathVariable Long id,
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @Valid @RequestBody(required = false) AddCopyRequest request) {
-        authTokenVerifier.requireAdmin(authorization);
-        return catalogService.addCopy(id, request);
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return catalogService.addCopy(id, request, principal);
     }
 
     @GetMapping("/settings")
