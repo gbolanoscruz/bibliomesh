@@ -77,13 +77,26 @@ public class CatalogService {
     @Transactional(readOnly = true)
     public com.bibliomesh.catalog.CatalogDtos.PagedTitlesResponse searchTitles(
             String query, String schoolCode, int page, int size) {
+        return searchTitles(query, schoolCode, false, false, false, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public com.bibliomesh.catalog.CatalogDtos.PagedTitlesResponse searchTitles(
+            String query,
+            String schoolCode,
+            boolean recreational,
+            boolean recommended,
+            boolean availableOnly,
+            int page,
+            int size) {
         int safePage = Math.max(0, page);
         int safeSize = Math.min(Math.max(1, size), 100);
         String cleanQuery = trimOrNull(query);
         String cleanSchool = trimOrNull(schoolCode);
 
         var pageable = org.springframework.data.domain.PageRequest.of(safePage, safeSize);
-        var titlePage = titleRepository.searchPaged(cleanQuery, cleanSchool, pageable);
+        var titlePage = titleRepository.searchPaged(
+                cleanQuery, cleanSchool, recreational, recommended, availableOnly, pageable);
 
         List<BibliographicTitle> titles = titlePage.getContent();
         if (titles.isEmpty()) {
@@ -93,7 +106,7 @@ public class CatalogService {
         }
 
         List<Long> titleIds = titles.stream().map(t -> t.getId()).toList();
-                java.util.Map<Long, List<BookCopy>> copiesByTitleId = copyRepository
+        java.util.Map<Long, List<BookCopy>> copiesByTitleId = copyRepository
                 .findByTitleIdInOrderByInscriptionNumberAsc(titleIds)
                 .stream()
                 .collect(java.util.stream.Collectors.groupingBy(c -> c.getTitle().getId()));

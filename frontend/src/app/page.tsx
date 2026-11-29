@@ -5,6 +5,7 @@ import {
   AudiovisualResource,
   biblioApi,
   BibliographicTitle,
+  CatalogTitleFilters,
   DashboardStats,
   LoanRecord,
 } from "@/lib/api";
@@ -127,16 +128,31 @@ export default function HomePage() {
   const isAdmin = Boolean(adminSession?.token);
   const isSuperAdmin = adminSession?.role === "SUPER_ADMIN";
 
+  const [filterRecreational, setFilterRecreational] = useState(false);
+  const [filterRecommended, setFilterRecommended] = useState(false);
+  const [filterAvailableOnly, setFilterAvailableOnly] = useState(false);
+
   async function refreshAll(
     q = searchQuery,
     schoolCode = selectedSchoolCode,
-    targetPage = page
+    targetPage = page,
+    filters: CatalogTitleFilters = {
+      recreational: filterRecreational,
+      recommended: filterRecommended,
+      availableOnly: filterAvailableOnly,
+    }
   ) {
     setLoadingTitles(true);
     try {
       const requests: Promise<unknown>[] = [
         biblioApi.getStats(),
-        biblioApi.searchTitlesPaged(q, schoolCode || undefined, targetPage, 24),
+        biblioApi.searchTitlesPaged(
+          q,
+          schoolCode || undefined,
+          targetPage,
+          24,
+          filters
+        ),
       ];
       if (isAdmin) {
         requests.push(biblioApi.listActiveLoans());
@@ -742,28 +758,92 @@ export default function HomePage() {
               </button>
             </div>
 
-            <div className="flex gap-2">
-              <input
-                value={searchQuery}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSearchQuery(val);
-                  if (catalogView === "books") {
+            {catalogView === "books" && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !filterRecreational;
+                    setFilterRecreational(next);
                     setPage(0);
-                    refreshAll(val, selectedSchoolCode, 0);
-                  } else {
-                    setAvPage(0);
-                    loadAudiovisuals(val, selectedSchoolCode, 0);
-                  }
-                }}
-                placeholder={
-                  catalogView === "books"
-                    ? "Buscar libros por título, autor, ISBN o inscripción..."
-                    : "Buscar láminas, mapas, DVDs, fichas, autor o inscripción..."
-                }
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm"
-              />
-            </div>
+                    refreshAll(searchQuery, selectedSchoolCode, 0, {
+                      recreational: next,
+                      recommended: filterRecommended,
+                      availableOnly: filterAvailableOnly,
+                    });
+                  }}
+                  className={`rounded-full border px-3 py-1 font-medium transition ${
+                    filterRecreational
+                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
+                      : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  📖 Lectura Recreativa
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !filterRecommended;
+                    setFilterRecommended(next);
+                    setPage(0);
+                    refreshAll(searchQuery, selectedSchoolCode, 0, {
+                      recreational: filterRecreational,
+                      recommended: next,
+                      availableOnly: filterAvailableOnly,
+                    });
+                  }}
+                  className={`rounded-full border px-3 py-1 font-medium transition ${
+                    filterRecommended
+                      ? "border-amber-400 bg-amber-500/20 text-amber-300"
+                      : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  ⭐ Lectura Recomendada MEP
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !filterAvailableOnly;
+                    setFilterAvailableOnly(next);
+                    setPage(0);
+                    refreshAll(searchQuery, selectedSchoolCode, 0, {
+                      recreational: filterRecreational,
+                      recommended: filterRecommended,
+                      availableOnly: next,
+                    });
+                  }}
+                  className={`rounded-full border px-3 py-1 font-medium transition ${
+                    filterAvailableOnly
+                      ? "border-sky-400 bg-sky-500/20 text-sky-300"
+                      : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  ✅ Solo disponibles
+                </button>
+
+                {(filterRecreational || filterRecommended || filterAvailableOnly) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterRecreational(false);
+                      setFilterRecommended(false);
+                      setFilterAvailableOnly(false);
+                      setPage(0);
+                      refreshAll(searchQuery, selectedSchoolCode, 0, {
+                        recreational: false,
+                        recommended: false,
+                        availableOnly: false,
+                      });
+                    }}
+                    className="rounded-full px-2.5 py-1 text-slate-400 hover:text-white"
+                  >
+                    Limpiar filtros ×
+                  </button>
+                )}
+              </div>
+            )}
 
             {catalogView === "books" && (
               <>
