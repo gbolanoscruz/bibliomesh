@@ -121,12 +121,16 @@ def parse_workbook(filepath: str) -> dict[str, Any]:
 
         # Construir número de inscripción único
         ins_int: int | None = None
+        raw_ins = clean_str(n_desc)
         if isinstance(n_desc, (int, float)):
             ins_int = int(n_desc)
-            base_ins = f"{SCHOOL_CODE}-{ins_int:05d}"
+            base_ins = f"{ins_int:05d}"
+        elif raw_ins and raw_ins.isdigit():
+            ins_int = int(raw_ins)
+            base_ins = raw_ins.zfill(5)
         else:
-            base_ins = f"{SCHOOL_CODE}-SINNUM-{idx}"
-
+            base_ins = f"SINNUM-{idx}"
+            
         seen_inscriptions[base_ins] += 1
         inscription = base_ins if seen_inscriptions[base_ins] == 1 else f"{base_ins}-DUP{seen_inscriptions[base_ins]}"
 
