@@ -57,15 +57,6 @@ public class CatalogController {
         }
     }
 
-    @GetMapping("/titles")
-    public com.bibliomesh.catalog.CatalogDtos.PagedTitlesResponse searchTitles(
-            @RequestParam(name = "q", required = false) String query,
-            @RequestParam(name = "school", required = false) String school,
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "24") int size) {
-        return catalogService.searchTitles(query, school, page, size);
-    }
-
     @GetMapping("/titles/{id}")
     public TitleResponse getTitle(@PathVariable Long id) {
         return catalogService.getTitle(id);
@@ -102,5 +93,18 @@ public class CatalogController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "24") int size) {
         return catalogService.searchAudiovisuals(query, school, page, size);
+    }
+
+    @GetMapping("/titles")
+    public com.bibliomesh.catalog.CatalogDtos.PagedTitlesResponse searchTitles(
+            @RequestParam(name = "q", required = false) String query,
+            @RequestParam(name = "school", required = false) String school,
+            @RequestParam(name = "recreational", defaultValue = "false") boolean recreational,
+            @RequestParam(name = "recommended", defaultValue = "false") boolean recommended,
+            @RequestParam(name = "availableOnly", defaultValue = "false") boolean availableOnly,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "24") int size) {
+        return catalogService.searchTitles(
+                query, school, recreational, recommended, availableOnly, page, size);
     }
 }

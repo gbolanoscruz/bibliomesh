@@ -44,6 +44,18 @@ public interface BibliographicTitleRepository extends JpaRepository<Bibliographi
                       AND UPPER(s.code) = UPPER(:schoolCode)
                 )
             )
+            AND (:recreational = FALSE OR bt.is_recreational = TRUE)
+            AND (:recommended = FALSE OR bt.is_recommended = TRUE)
+            AND (
+                :availableOnly = FALSE OR
+                EXISTS (
+                    SELECT 1 FROM book_copies bc_a
+                    LEFT JOIN schools s_a ON s_a.id = bc_a.school_id
+                    WHERE bc_a.title_id = bt.id
+                      AND bc_a.status = 'AVAILABLE'
+                      AND (:schoolCode IS NULL OR :schoolCode = '' OR UPPER(s_a.code) = UPPER(:schoolCode))
+                )
+            )
             ORDER BY bt.title ASC, bt.id ASC
             """,
         countQuery = """
@@ -68,11 +80,26 @@ public interface BibliographicTitleRepository extends JpaRepository<Bibliographi
                       AND UPPER(s.code) = UPPER(:schoolCode)
                 )
             )
+            AND (:recreational = FALSE OR bt.is_recreational = TRUE)
+            AND (:recommended = FALSE OR bt.is_recommended = TRUE)
+            AND (
+                :availableOnly = FALSE OR
+                EXISTS (
+                    SELECT 1 FROM book_copies bc_a
+                    LEFT JOIN schools s_a ON s_a.id = bc_a.school_id
+                    WHERE bc_a.title_id = bt.id
+                      AND bc_a.status = 'AVAILABLE'
+                      AND (:schoolCode IS NULL OR :schoolCode = '' OR UPPER(s_a.code) = UPPER(:schoolCode))
+                )
+            )
             """,
         nativeQuery = true
     )
     org.springframework.data.domain.Page<BibliographicTitle> searchPaged(
             @org.springframework.data.repository.query.Param("query") String query,
             @org.springframework.data.repository.query.Param("schoolCode") String schoolCode,
+            @org.springframework.data.repository.query.Param("recreational") boolean recreational,
+            @org.springframework.data.repository.query.Param("recommended") boolean recommended,
+            @org.springframework.data.repository.query.Param("availableOnly") boolean availableOnly,
             org.springframework.data.domain.Pageable pageable);
 }

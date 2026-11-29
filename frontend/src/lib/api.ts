@@ -35,6 +35,12 @@ export interface PagedTitlesResponse {
   totalPages: number;
 }
 
+export interface CatalogTitleFilters {
+  recreational?: boolean;
+  recommended?: boolean;
+  availableOnly?: boolean;
+}
+
 export interface IsbnLookupResult {
   isbn: string;
   found: boolean;
@@ -94,11 +100,15 @@ function fetchPagedTitles(
   q = "",
   schoolCode?: string,
   page = 0,
-  size = 24
+  size = 24,
+  filters?: CatalogTitleFilters
 ): Promise<PagedTitlesResponse> {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (schoolCode) params.set("school", schoolCode);
+  if (filters?.recreational) params.set("recreational", "true");
+  if (filters?.recommended) params.set("recommended", "true");
+  if (filters?.availableOnly) params.set("availableOnly", "true");
   params.set("page", String(page));
   params.set("size", String(size));
   return requestJson<PagedTitlesResponse>(
@@ -117,8 +127,9 @@ export const biblioApi = {
     q = "",
     schoolCode?: string,
     page = 0,
-    size = 24
-  ) => fetchPagedTitles(q, schoolCode, page, size),
+    size = 24,
+    filters?: CatalogTitleFilters
+  ) => fetchPagedTitles(q, schoolCode, page, size, filters),
 
   searchTitles: (q = "") =>
     fetchPagedTitles(q, undefined, 0, 24).then((res) => res.items),
