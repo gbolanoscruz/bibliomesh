@@ -286,7 +286,11 @@ export const biblioApi = {
       throw new Error(text || `HTTP ${res.status}`);
     }
   },
-    
+  createSupportIssue: (payload: CreateSupportIssuePayload) =>
+    requestJson<SupportIssueResponse>("/api/public/support/issues", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface PatronRecord {
@@ -403,4 +407,20 @@ export interface CreateAdminUserPayload {
   fullName: string;
   role: "SUPER_ADMIN" | "SCHOOL_ADMIN" | "LIBRARIAN";
   schoolId?: number | null;
+}
+
+export interface CreateSupportIssuePayload {
+  category: "BUG" | "QUESTION" | "ENHANCEMENT";
+  title: string;
+  description: string;
+  contact?: string;
+  schoolCode?: string;
+  currentTab?: string;
+  userRole?: string;
+  website?: string;
+}
+
+export interface SupportIssueResponse {
+  issueNumber: number;
+  issueUrl: string;
 }

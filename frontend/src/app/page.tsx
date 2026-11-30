@@ -14,6 +14,7 @@ import { CirculationTab } from "@/components/CirculationTab";
 import { LabelQueueItem, LabelsTab } from "@/components/LabelsTab";
 import { PatronsTab } from "@/components/PatronsTab";
 import { TeamTab } from "@/components/TeamTab";
+import { SupportModal } from "@/components/SupportModal";
 
 type Tab = "catalog" | "circulation" | "patrons" | "labels" | "team";
 
@@ -36,6 +37,8 @@ export default function HomePage() {
   const isSuperAdmin = adminSession?.role === "SUPER_ADMIN";
   const canManageTeam =
     adminSession?.role === "SUPER_ADMIN" || adminSession?.role === "SCHOOL_ADMIN";
+
+  const [showSupportModal, setShowSupportModal] = useState(false);
 
   async function loadStats(schoolCode = selectedSchoolCode) {
     try {
@@ -317,6 +320,34 @@ export default function HomePage() {
           onBanner={setBanner}
         />
       )}
+      <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-5 text-xs text-slate-400">
+        <span>BiblioMesh · Red de Bibliotecas Escolares</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowSupportModal(true)}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:border-emerald-500/60 hover:text-emerald-300"
+          >
+            🛠️ Soporte / Reportar fallo
+          </button>
+          <a
+            href="https://github.com/gbolanoscruz/bibliomesh/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-slate-400 underline hover:text-slate-200"
+          >
+            GitHub Issues ↗
+          </a>
+        </div>
+      </footer>
+
+      <SupportModal
+        open={showSupportModal}
+        onClose={() => setShowSupportModal(false)}
+        schoolCode={selectedSchoolCode}
+        currentTab={tab}
+        userRole={adminSession?.role ?? "LECTOR"}
+      />
     </div>
   );
 }
