@@ -45,6 +45,9 @@ public class Loan {
     @Column(nullable = false, length = 32)
     private LoanStatus status = LoanStatus.ACTIVE;
 
+    @Column(name = "school_id")
+    private Long schoolId;
+
     private String notes;
 
     public Long getId() { return id; }
@@ -66,4 +69,6 @@ public class Loan {
     public void setStatus(LoanStatus status) { this.status = status; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+    public Long getSchoolId() { return schoolId; }
+    public void setSchoolId(Long schoolId) { this.schoolId = schoolId; }
 }

@@ -28,6 +28,9 @@ public class RoomConsultation {
     @Column(name = "consulted_at", nullable = false)
     private OffsetDateTime consultedAt = OffsetDateTime.now();
 
+    @Column(name = "school_id")
+    private Long schoolId;
+
     public Long getId() { return id; }
     public String getMovementCode() { return movementCode; }
     public void setMovementCode(String movementCode) { this.movementCode = movementCode; }
@@ -37,4 +40,6 @@ public class RoomConsultation {
     public void setPatronId(Long patronId) { this.patronId = patronId; }
     public OffsetDateTime getConsultedAt() { return consultedAt; }
     public void setConsultedAt(OffsetDateTime consultedAt) { this.consultedAt = consultedAt; }
+    public Long getSchoolId() { return schoolId; }
+    public void setSchoolId(Long schoolId) { this.schoolId = schoolId; }
 }

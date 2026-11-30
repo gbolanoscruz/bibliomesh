@@ -118,7 +118,12 @@ function fetchPagedTitles(
 
 export const biblioApi = {
   baseUrl: API_BASE,
-  getStats: () => requestJson<DashboardStats>("/api/circulation/stats"),
+  getStats: (schoolCode?: string) => {
+    const query = schoolCode ? `?school=${encodeURIComponent(schoolCode)}` : "";
+    return requestJson<DashboardStats>(`/api/circulation/stats${query}`, {
+      headers: getAuthHeaders(),
+    });
+  },
   lookupIsbn: (isbn: string) =>
     requestJson<IsbnLookupResult>(
       `/api/catalog/isbn/${encodeURIComponent(isbn)}`

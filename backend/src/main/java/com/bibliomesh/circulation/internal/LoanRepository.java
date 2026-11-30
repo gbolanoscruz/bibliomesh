@@ -19,4 +19,14 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
     long countByStatusIn(Collection<LoanStatus> statuses);
 
     long countByStatus(LoanStatus status);
+
+    List<Loan> findBySchoolIdAndStatusInOrderByLoanedAtDesc(
+            Long schoolId, Collection<LoanStatus> statuses);
+
+    List<Loan> findTop50BySchoolIdAndStatusOrderByReturnedAtDesc(
+            Long schoolId, LoanStatus status);
+
+    long countBySchoolIdAndStatusIn(Long schoolId, Collection<LoanStatus> statuses);
+
+    long countBySchoolIdAndStatus(Long schoolId, LoanStatus status);
 }
