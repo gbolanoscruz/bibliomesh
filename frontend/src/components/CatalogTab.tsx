@@ -17,24 +17,47 @@ interface CatalogTabProps {
   onStatsChanged: () => void;
 }
 
+function toSafeImageUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function BookCoverThumbnail({
   coverUrl,
   title,
+  onOpen,
 }: {
   coverUrl: string | null;
   title: string;
+  onOpen?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
 
   if (coverUrl && !failed) {
     return (
-      <img
-        src={coverUrl}
-        alt={`Portada de ${title}`}
-        loading="lazy"
-        onError={() => setFailed(true)}
-        className="h-20 w-14 shrink-0 rounded border border-slate-700/80 bg-slate-950 object-cover shadow-sm"
-      />
+      <button
+        type="button"
+        onClick={onOpen}
+        title="Ver portada en grande"
+        className="group relative h-20 w-14 shrink-0 cursor-zoom-in overflow-hidden rounded border border-slate-700/80 bg-slate-950 shadow-sm transition hover:border-emerald-400 hover:ring-2 hover:ring-emerald-500/40"
+      >
+        <img
+          src={coverUrl}
+          alt={`Portada de ${title}`}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover transition group-hover:scale-105"
+        />
+      </button>
     );
   }
 
@@ -57,6 +80,66 @@ function BookCoverThumbnail({
           d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"
         />
       </svg>
+    </div>
+  );
+}
+
+function PaginationBar({
+  loading,
+  loadingText,
+  count,
+  totalElements,
+  itemLabel,
+  page,
+  totalPages,
+  onPrev,
+  onNext,
+  position = "bottom",
+}: {
+  loading: boolean;
+  loadingText: string;
+  count: number;
+  totalElements: number;
+  itemLabel: string;
+  page: number;
+  totalPages: number;
+  onPrev: () => void;
+  onNext: () => void;
+  position?: "top" | "bottom";
+}) {
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400 ${
+        position === "top"
+          ? "border-b border-slate-800 pb-3"
+          : "border-t border-slate-800 pt-4"
+      }`}
+    >
+      <span>
+        {loading
+          ? loadingText
+          : `Mostrando ${count} de ${totalElements.toLocaleString()} ${itemLabel} (página ${
+              totalPages === 0 ? 0 : page + 1
+            } de ${totalPages})`}
+      </span>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={loading || page <= 0}
+          onClick={onPrev}
+          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+        >
+          ← Anterior
+        </button>
+        <button
+          type="button"
+          disabled={loading || page + 1 >= totalPages}
+          onClick={onNext}
+          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+        >
+          Siguiente →
+        </button>
+      </div>
     </div>
   );
 }
@@ -97,6 +180,37 @@ export function CatalogTab({
   const [coverUrl, setCoverUrl] = useState("");
   const [synopsis, setSynopsis] = useState("");
   const [lookingUpIsbn, setLookingUpIsbn] = useState(false);
+
+  const [coverPreviewError, setCoverPreviewError] = useState(false);
+
+  const [previewBook, setPreviewBook] = useState<BibliographicTitle | null>(null);
+
+  const safeCoverPreviewUrl = toSafeImageUrl(coverUrl);
+
+  useEffect(() => {
+    if (!previewBook) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setPreviewBook(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewBook]);
+
+  function scrollToTop() {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function handleBooksPageChange(nextPage: number) {
+    loadBooks(searchQuery, selectedSchoolCode, nextPage);
+    scrollToTop();
+  }
+
+  function handleAvPageChange(nextPage: number) {
+    loadAudiovisuals(searchQuery, selectedSchoolCode, nextPage);
+    scrollToTop();
+  }
 
   async function loadBooks(
     q = searchQuery,
@@ -181,6 +295,7 @@ export function CatalogTab({
       setPublicationYear(res.publicationYear || "");
       setSynopsis(res.synopsis || "");
       setCoverUrl(res.coverUrl || "");
+      setCoverPreviewError(false);
       onBanner({
         type: "ok",
         msg: res.alreadyInCatalog
@@ -344,10 +459,39 @@ export function CatalogTab({
             />
             <input
               value={coverUrl}
-              onChange={(e) => setCoverUrl(e.target.value)}
+              onChange={(e) => {
+                setCoverUrl(e.target.value);
+                setCoverPreviewError(false);
+              }}
               placeholder="URL de portada"
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
             />
+            {coverUrl.trim() && (
+              <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
+                {safeCoverPreviewUrl && !coverPreviewError ? (
+                  <img
+                    src={safeCoverPreviewUrl}
+                    alt="Vista previa de portada"
+                    onError={() => setCoverPreviewError(true)}
+                    className="h-24 w-16 shrink-0 rounded border border-slate-700 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-24 w-16 shrink-0 items-center justify-center rounded border border-rose-800/60 bg-rose-950/30 text-center text-[10px] text-rose-300">
+                    URL inválida
+                  </div>
+                )}
+                <div className="min-w-0 text-xs text-slate-400">
+                  <div className="font-medium text-slate-200">
+                    Vista previa de portada
+                  </div>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {!safeCoverPreviewUrl || coverPreviewError
+                      ? "Usa un enlace válido que empiece con https:// o http://."
+                      : "Se guardará esta portada con el libro."}
+                  </p>
+                </div>
+              </div>
+            )}
             <textarea
               rows={3}
               value={synopsis}
@@ -510,6 +654,19 @@ export function CatalogTab({
 
         {catalogView === "books" && (
           <>
+            <PaginationBar
+              position="top"
+              loading={loadingTitles}
+              loadingText="Cargando catálogo..."
+              count={titles.length}
+              totalElements={totalElements}
+              itemLabel="títulos"
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => handleBooksPageChange(page - 1)}
+              onNext={() => handleBooksPageChange(page + 1)}
+            />
+
             <div className="grid gap-4 sm:grid-cols-2">
               {titles.map((t) => (
                 <article
@@ -535,7 +692,11 @@ export function CatalogTab({
                         </p>
                       </div>
 
-                      <BookCoverThumbnail coverUrl={t.coverUrl} title={t.title} />
+                      <BookCoverThumbnail
+                        coverUrl={t.coverUrl}
+                        title={t.title}
+                        onOpen={() => setPreviewBook(t)}
+                        />
                     </div>
                   </div>
 
@@ -606,42 +767,36 @@ export function CatalogTab({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4 text-sm text-slate-400">
-              <span>
-                {loadingTitles
-                  ? "Cargando catálogo..."
-                  : `Mostrando ${titles.length} de ${totalElements.toLocaleString()} títulos (página ${
-                      totalPages === 0 ? 0 : page + 1
-                    } de ${totalPages})`}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={loadingTitles || page <= 0}
-                  onClick={() =>
-                    loadBooks(searchQuery, selectedSchoolCode, page - 1)
-                  }
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-                >
-                  ← Anterior
-                </button>
-                <button
-                  type="button"
-                  disabled={loadingTitles || page + 1 >= totalPages}
-                  onClick={() =>
-                    loadBooks(searchQuery, selectedSchoolCode, page + 1)
-                  }
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-                >
-                  Siguiente →
-                </button>
-              </div>
-            </div>
+            <PaginationBar
+              position="bottom"
+              loading={loadingTitles}
+              loadingText="Cargando catálogo..."
+              count={titles.length}
+              totalElements={totalElements}
+              itemLabel="títulos"
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => handleBooksPageChange(page - 1)}
+              onNext={() => handleBooksPageChange(page + 1)}
+            />
           </>
         )}
 
         {catalogView === "audiovisuals" && (
           <>
+            <PaginationBar
+              position="top"
+              loading={loadingTitles}
+              loadingText="Cargando material didáctico..."
+              count={audiovisuals.length}
+              totalElements={avTotalElements}
+              itemLabel="recursos"
+              page={avPage}
+              totalPages={avTotalPages}
+              onPrev={() => handleAvPageChange(avPage - 1)}
+              onNext={() => handleAvPageChange(avPage + 1)}
+            />
+
             <div className="grid gap-4 sm:grid-cols-2">
               {audiovisuals.map((av) => (
                 <article
@@ -670,40 +825,62 @@ export function CatalogTab({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4 text-sm text-slate-400">
-              <span>
-                {loadingTitles
-                  ? "Cargando material didáctico..."
-                  : `Mostrando ${audiovisuals.length} de ${avTotalElements.toLocaleString()} recursos (página ${
-                      avTotalPages === 0 ? 0 : avPage + 1
-                    } de ${avTotalPages})`}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={loadingTitles || avPage <= 0}
-                  onClick={() =>
-                    loadAudiovisuals(searchQuery, selectedSchoolCode, avPage - 1)
-                  }
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-                >
-                  ← Anterior
-                </button>
-                <button
-                  type="button"
-                  disabled={loadingTitles || avPage + 1 >= avTotalPages}
-                  onClick={() =>
-                    loadAudiovisuals(searchQuery, selectedSchoolCode, avPage + 1)
-                  }
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
-                >
-                  Siguiente →
-                </button>
-              </div>
-            </div>
+            <PaginationBar
+              position="bottom"
+              loading={loadingTitles}
+              loadingText="Cargando material didáctico..."
+              count={audiovisuals.length}
+              totalElements={avTotalElements}
+              itemLabel="recursos"
+              page={avPage}
+              totalPages={avTotalPages}
+              onPrev={() => handleAvPageChange(avPage - 1)}
+              onNext={() => handleAvPageChange(avPage + 1)}
+            />
           </>
         )}
       </main>
+
+      {previewBook?.coverUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Portada de ${previewBook.title}`}
+          onClick={() => setPreviewBook(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[90vh] max-w-md flex-col items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewBook(null)}
+              aria-label="Cerrar vista previa"
+              className="absolute right-3 top-3 rounded-full bg-slate-800 px-2.5 py-1 text-sm font-bold text-slate-300 hover:bg-slate-700 hover:text-white"
+            >
+              ×
+            </button>
+
+            <img
+              src={previewBook.coverUrl}
+              alt={`Portada de ${previewBook.title}`}
+              className="max-h-[70vh] w-auto rounded-lg border border-slate-700 object-contain shadow-lg"
+            />
+
+            <div className="w-full text-center">
+              <h3 className="text-base font-semibold text-white">
+                {previewBook.title}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {previewBook.author || "Autor no registrado"}
+                {previewBook.publicationYear ? ` (${previewBook.publicationYear})` : ""}
+                {previewBook.isbn ? ` · ISBN ${previewBook.isbn}` : ""}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
