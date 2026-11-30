@@ -4,10 +4,19 @@ import {
   AudiovisualResource,
   biblioApi,
   BibliographicTitle,
+  BookCopy,
   CatalogTitleFilters,
 } from "@/lib/api";
 import { LabelQueueItem } from "@/components/LabelsTab";
 import { EditTitleModal } from "@/components/EditTitleModal";
+import { EditCopyModal } from "@/components/EditCopyModal";
+
+const CONDITION_LABELS: Record<string, string> = {
+  EXCELLENT: "Excelente",
+  GOOD: "Bueno",
+  FAIR: "Regular",
+  POOR: "Mal estado",
+};
 
 interface CatalogTabProps {
   isAdmin: boolean;
@@ -240,6 +249,11 @@ export function CatalogTab({
   const [previewBook, setPreviewBook] = useState<BibliographicTitle | null>(null);
 
   const [editingBook, setEditingBook] = useState<BibliographicTitle | null>(null);
+  const [editingCopy, setEditingCopy] = useState<{
+  titleId: number;
+  bookTitle: string;
+  copy: BookCopy;
+} | null>(null);
 
   const searchReqIdRef = useRef(0);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -771,18 +785,42 @@ export function CatalogTab({
 
                   <div className="mt-4 border-t border-slate-800 pt-3">
                     <div className="mb-2 flex flex-wrap gap-1.5">
-                      {t.copies.map((c) => (
-                        <span
-                          key={c.id}
-                          className={`rounded px-2 py-0.5 font-mono text-xs ${
-                            c.status === "AVAILABLE"
-                              ? "bg-emerald-950 text-emerald-300"
-                              : "bg-amber-950 text-amber-300"
-                          }`}
-                        >
-                          {c.inscriptionNumber} · {c.status}
-                        </span>
-                      ))}
+                      {t.copies.map((c) => {
+                        const condLabel = c.physicalCondition
+                          ? CONDITION_LABELS[c.physicalCondition] || c.physicalCondition
+                          : null;
+                        const badgeClass =
+                          c.status === "AVAILABLE"
+                            ? "bg-emerald-950 text-emerald-300"
+                            : "bg-amber-950 text-amber-300";
+
+                        if (isAdmin) {
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              title="Clic para editar estado y condición física de este ejemplar"
+                              onClick={() =>
+                                setEditingCopy({ titleId: t.id, bookTitle: t.title, copy: c })
+                              }
+                              className={`rounded px-2 py-0.5 font-mono text-xs transition hover:ring-1 hover:ring-sky-400 ${badgeClass}`}
+                            >
+                              {c.inscriptionNumber} · {c.status}
+                              {condLabel ? ` · ${condLabel}` : ""} ✎
+                            </button>
+                          );
+                        }
+
+                        return (
+                          <span
+                            key={c.id}
+                            className={`rounded px-2 py-0.5 font-mono text-xs ${badgeClass}`}
+                          >
+                            {c.inscriptionNumber} · {c.status}
+                            {condLabel ? ` · ${condLabel}` : ""}
+                          </span>
+                        );
+                      })}
                     </div>
 
                     {isAdmin && (
@@ -968,6 +1006,31 @@ export function CatalogTab({
           onBanner({
             type: "ok",
             msg: `Cambios guardados en "${updated.title}".`,
+          });
+        }}
+      />
+
+      <EditCopyModal
+        bookTitle={editingCopy?.bookTitle || ""}
+        copy={editingCopy?.copy || null}
+        onClose={() => setEditingCopy(null)}
+        onSaved={(updatedCopy) => {
+          if (!editingCopy) return;
+          setTitles((prev) =>
+            prev.map((item) =>
+              item.id === editingCopy.titleId
+                ? {
+                    ...item,
+                    copies: item.copies.map((c) =>
+                      c.id === updatedCopy.id ? updatedCopy : c
+                    ),
+                  }
+                : item
+            )
+          );
+          onBanner({
+            type: "ok",
+            msg: `Ejemplar #${updatedCopy.inscriptionNumber} actualizado.`,
           });
         }}
       />
