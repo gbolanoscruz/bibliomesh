@@ -43,3 +43,6 @@ app:
     bootstrap-email: ${ADMIN_BOOTSTRAP_EMAIL:}
     bootstrap-password: ${ADMIN_BOOTSTRAP_PASSWORD:}
     bootstrap-name: ${ADMIN_BOOTSTRAP_NAME:BiblioMesh Super Admin}
+  github:
+      token: ${APP_GITHUB_TOKEN:}
+      repo: ${APP_GITHUB_REPO:gbolanoscruz/bibliomesh}
