@@ -26,8 +26,8 @@ public interface BibliographicTitleRepository extends JpaRepository<Bibliographi
             SELECT bt.* FROM bibliographic_titles bt
             WHERE (
                 :query IS NULL OR :query = '' OR
-                LOWER(bt.title) LIKE LOWER(CONCAT('%', :query, '%')) OR
-                LOWER(COALESCE(bt.author, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
+                LOWER(unaccent(bt.title)) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
+                LOWER(unaccent(COALESCE(bt.author, ''))) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
                 LOWER(COALESCE(bt.isbn, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
                 EXISTS (
                     SELECT 1 FROM book_copies bc_q
@@ -62,8 +62,8 @@ public interface BibliographicTitleRepository extends JpaRepository<Bibliographi
             SELECT COUNT(*) FROM bibliographic_titles bt
             WHERE (
                 :query IS NULL OR :query = '' OR
-                LOWER(bt.title) LIKE LOWER(CONCAT('%', :query, '%')) OR
-                LOWER(COALESCE(bt.author, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
+                LOWER(unaccent(bt.title)) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
+                LOWER(unaccent(COALESCE(bt.author, ''))) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
                 LOWER(COALESCE(bt.isbn, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
                 EXISTS (
                     SELECT 1 FROM book_copies bc_q
