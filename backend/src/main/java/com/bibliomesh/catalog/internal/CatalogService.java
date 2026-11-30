@@ -1,5 +1,6 @@
 package com.bibliomesh.catalog.internal;
 
+import com.bibliomesh.catalog.CatalogDtos;
 import com.bibliomesh.catalog.CatalogDtos.AddCopyRequest;
 import com.bibliomesh.catalog.CatalogDtos.BookCopyResponse;
 import com.bibliomesh.catalog.CatalogDtos.CreateTitleRequest;
@@ -321,5 +322,38 @@ public class CatalogService {
                 resPage.getSize(),
                 resPage.getTotalElements(),
                 resPage.getTotalPages());
+    }
+
+    @Transactional
+    public TitleResponse updateTitle(
+            Long titleId,
+            CatalogDtos.UpdateTitleRequest req,
+            com.bibliomesh.auth.AuthPrincipal principal) {
+        BibliographicTitle entity = titleRepository.findById(titleId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Title not found: " + titleId));
+
+        if (principal != null && !principal.isSuperAdmin()) {
+            boolean ownsAnyCopy = copyRepository.findByTitleIdOrderByIdAsc(titleId).stream()
+                    .anyMatch(c -> principal.canManageSchool(c.getSchoolId()));
+            if (!ownsAnyCopy) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "No tienes permisos para editar este título (no pertenece a tu biblioteca)");
+            }
+        }
+
+        entity.setTitle(req.title().trim());
+        entity.setAuthor(trimOrNull(req.author()));
+        entity.setIsbn(trimOrNull(req.isbn()));
+        entity.setPublisher(trimOrNull(req.publisher()));
+        entity.setPublicationYear(trimOrNull(req.publicationYear()));
+        entity.setDeweyCode(trimOrNull(req.deweyCode()));
+        entity.setCutterCode(trimOrNull(req.cutterCode()));
+        entity.setCoverUrl(trimOrNull(req.coverUrl()));
+        entity.setSynopsis(trimOrNull(req.synopsis()));
+
+        titleRepository.save(entity);
+        return getTitle(titleId);
     }
 }

@@ -136,4 +136,16 @@ public final class CatalogDtos {
         long totalElements,
         int totalPages
     ) {}
+
+    public record UpdateTitleRequest(
+            @Size(max = 20) String isbn,
+            @NotBlank @Size(max = 300) String title,
+            @Size(max = 250) String author,
+            @Size(max = 200) String publisher,
+            @Size(max = 32) String publicationYear,
+            @Size(max = 64) String deweyCode,
+            @Size(max = 64) String cutterCode,
+            String coverUrl,
+            String synopsis
+    ) {}
 }

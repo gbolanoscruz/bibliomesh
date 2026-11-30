@@ -13,6 +13,7 @@ import com.bibliomesh.catalog.CatalogDtos.UpdateCopyStatusRequest;
 import com.bibliomesh.catalog.CatalogDtos.UpdateSettingsRequest;
 import com.bibliomesh.catalog.internal.CatalogService;
 import com.bibliomesh.catalog.internal.IsbnLookupService;
+import com.bibliomesh.catalog.CatalogDtos.UpdateTitleRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -75,6 +76,15 @@ public class CatalogController {
             @Valid @RequestBody CreateTitleRequest request) {
         var principal = authTokenVerifier.requireAdmin(authorization);
         return catalogService.createTitleWithFirstCopy(request, principal);
+    }
+
+    @PutMapping("/titles/{id}")
+    public TitleResponse updateTitle(
+            @PathVariable Long id,
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @Valid @RequestBody UpdateTitleRequest request) {
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return catalogService.updateTitle(id, request, principal);
     }
 
     @PostMapping("/titles/{id}/copies")

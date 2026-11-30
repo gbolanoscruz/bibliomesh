@@ -7,6 +7,7 @@ import {
   CatalogTitleFilters,
 } from "@/lib/api";
 import { LabelQueueItem } from "@/components/LabelsTab";
+import { EditTitleModal } from "@/components/EditTitleModal";
 
 interface CatalogTabProps {
   isAdmin: boolean;
@@ -237,6 +238,8 @@ export function CatalogTab({
   const [coverPreviewError, setCoverPreviewError] = useState(false);
 
   const [previewBook, setPreviewBook] = useState<BibliographicTitle | null>(null);
+
+  const [editingBook, setEditingBook] = useState<BibliographicTitle | null>(null);
 
   const searchReqIdRef = useRef(0);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -786,6 +789,13 @@ export function CatalogTab({
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
+                          onClick={() => setEditingBook(t)}
+                          className="rounded-lg bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/25"
+                        >
+                          ✏️ Editar
+                        </button>
+                        <button
+                          type="button"
                           onClick={async () => {
                             await biblioApi.addCopy(t.id);
                             await loadBooks();
@@ -947,6 +957,20 @@ export function CatalogTab({
           </div>
         </div>
       )}
+
+      <EditTitleModal
+        book={editingBook}
+        onClose={() => setEditingBook(null)}
+        onSaved={(updated) => {
+          setTitles((prev) =>
+            prev.map((item) => (item.id === updated.id ? updated : item))
+          );
+          onBanner({
+            type: "ok",
+            msg: `Cambios guardados en "${updated.title}".`,
+          });
+        }}
+      />
     </div>
   );
 }

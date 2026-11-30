@@ -11,7 +11,9 @@ public interface BookCopyRepository extends JpaRepository<BookCopy, Long> {
     
     long countByTitleId(Long titleId);
 
-        boolean existsByInscriptionNumberIgnoreCase(String inscriptionNumber);
+    boolean existsByInscriptionNumberIgnoreCase(String inscriptionNumber);
 
     Optional<BookCopy> findByInscriptionNumberIgnoreCase(String inscriptionNumber);
+
+    java.util.List<BookCopy> findByTitleIdOrderByIdAsc(Long titleId);
 }

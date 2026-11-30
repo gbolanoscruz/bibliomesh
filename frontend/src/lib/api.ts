@@ -291,6 +291,12 @@ export const biblioApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateTitle: (titleId: number, payload: UpdateTitlePayload) =>
+    requestJson<BibliographicTitle>(`/api/catalog/titles/${titleId}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface PatronRecord {
@@ -423,4 +429,16 @@ export interface CreateSupportIssuePayload {
 export interface SupportIssueResponse {
   issueNumber: number;
   issueUrl: string;
+}
+
+export interface UpdateTitlePayload {
+  isbn?: string;
+  title: string;
+  author?: string;
+  publisher?: string;
+  publicationYear?: string;
+  deweyCode?: string;
+  cutterCode?: string;
+  coverUrl?: string;
+  synopsis?: string;
 }
