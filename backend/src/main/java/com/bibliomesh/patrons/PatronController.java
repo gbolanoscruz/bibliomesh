@@ -36,16 +36,16 @@ public class PatronController {
     public List<PatronResponse> search(
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @RequestParam(name = "q", required = false) String query) {
-        authTokenVerifier.requireAdmin(authorization);
-        return patronService.search(query);
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return patronService.search(query, principal);
     }
 
     @GetMapping("/{identificationNumber}")
     public PatronResponse getByIdentification(
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @PathVariable String identificationNumber) {
-        authTokenVerifier.requireAdmin(authorization);
-        return patronService.getByIdentification(identificationNumber);
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return patronService.getByIdentification(identificationNumber, principal);
     }
 
     @PostMapping
@@ -53,8 +53,8 @@ public class PatronController {
     public PatronResponse upsert(
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @Valid @RequestBody UpsertPatronRequest request) {
-        authTokenVerifier.requireAdmin(authorization);
-        return patronService.upsert(request);
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return patronService.upsert(request, principal);
     }
 
     @DeleteMapping("/{identificationNumber}")
@@ -62,7 +62,7 @@ public class PatronController {
     public void deactivate(
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @PathVariable String identificationNumber) {
-        authTokenVerifier.requireAdmin(authorization);
-        patronService.deactivate(identificationNumber);
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        patronService.deactivate(identificationNumber, principal);
     }
 }

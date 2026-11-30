@@ -110,4 +110,83 @@ public class PatronService implements PatronsApi {
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
     }
+
+    private Long resolveSchoolId(com.bibliomesh.auth.AuthPrincipal principal) {
+        if (principal == null || principal.isSuperAdmin()) {
+            return principal != null ? principal.schoolId() : null;
+        }
+        if (principal.schoolId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Tu cuenta no tiene una biblioteca asignada");
+        }
+        return principal.schoolId();
+    }
+
+    @Transactional
+    public PatronResponse upsert(UpsertPatronRequest req, com.bibliomesh.auth.AuthPrincipal principal) {
+        Long schoolId = resolveSchoolId(principal);
+        String idNumber = req.identificationNumber().trim();
+
+        Patron patron = (schoolId != null
+                ? patronRepository.findBySchoolIdAndIdentificationNumberIgnoreCase(schoolId, idNumber)
+                : patronRepository.findByIdentificationNumberIgnoreCase(idNumber))
+                .orElseGet(Patron::new);
+
+        patron.setSchoolId(schoolId);
+        patron.setIdentificationNumber(idNumber);
+        patron.setFirstName(req.firstName().trim());
+        patron.setFirstSurname(trimOrNull(req.firstSurname()));
+        patron.setSecondSurname(trimOrNull(req.secondSurname()));
+        patron.setPatronType(req.patronType() != null ? req.patronType() : PatronType.STUDENT);
+        patron.setGradeSection(trimOrNull(req.gradeSection()));
+        patron.setPhone(trimOrNull(req.phone()));
+        patron.setEmail(trimOrNull(req.email()));
+        patron.setObservations(trimOrNull(req.observations()));
+        patron.setActive(true);
+        patron.setUpdatedAt(OffsetDateTime.now());
+
+        return toResponse(patronRepository.save(patron));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PatronResponse> search(String query, com.bibliomesh.auth.AuthPrincipal principal) {
+        if (principal == null || principal.isSuperAdmin()) {
+            return search(query);
+        }
+        Long schoolId = resolveSchoolId(principal);
+        List<Patron> patrons = (query == null || query.isBlank())
+                ? patronRepository.findBySchoolIdAndActiveTrueOrderByIdentificationNumberAsc(schoolId)
+                : patronRepository.searchActiveBySchool(schoolId, query.trim());
+        return patrons.stream().map(PatronService::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PatronResponse getByIdentification(
+            String identificationNumber, com.bibliomesh.auth.AuthPrincipal principal) {
+        if (principal == null || principal.isSuperAdmin()) {
+            return getByIdentification(identificationNumber);
+        }
+        Long schoolId = resolveSchoolId(principal);
+        Patron patron = patronRepository
+                .findBySchoolIdAndIdentificationNumberIgnoreCase(schoolId, identificationNumber.trim())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Patron not found: " + identificationNumber));
+        return toResponse(patron);
+    }
+
+    @Transactional
+    public void deactivate(String identificationNumber, com.bibliomesh.auth.AuthPrincipal principal) {
+        if (principal == null || principal.isSuperAdmin()) {
+            deactivate(identificationNumber);
+            return;
+        }
+        Long schoolId = resolveSchoolId(principal);
+        Patron patron = patronRepository
+                .findBySchoolIdAndIdentificationNumberIgnoreCase(schoolId, identificationNumber.trim())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Patron not found: " + identificationNumber));
+        patron.setActive(false);
+        patron.setUpdatedAt(OffsetDateTime.now());
+        patronRepository.save(patron);
+    }
 }
