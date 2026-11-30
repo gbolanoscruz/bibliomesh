@@ -22,7 +22,7 @@ public class Patron {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "identification_number", nullable = false, unique = true, length = 64)
+    @Column(name = "identification_number", nullable = false, length = 64)
     private String identificationNumber;
 
     @Column(name = "first_name", nullable = false, length = 120)
@@ -57,6 +57,12 @@ public class Patron {
 
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt = OffsetDateTime.now();
+
+    @Column(name = "school_id")
+    private Long schoolId;
+
+    public Long getSchoolId() { return schoolId; }
+    public void setSchoolId(Long schoolId) { this.schoolId = schoolId; }
 
     public String getFullName() {
         return Stream.of(firstName, firstSurname, secondSurname)

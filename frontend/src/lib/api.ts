@@ -271,6 +271,16 @@ export const biblioApi = {
       headers: getAuthHeaders(),
       body: JSON.stringify({ active }),
     }),
+  deactivatePatron: async (identificationNumber: string) => {
+    const res = await fetch(
+      `${API_BASE}/api/patrons/${encodeURIComponent(identificationNumber)}`,
+      { method: "DELETE", headers: getAuthHeaders() }
+    );
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(text || `HTTP ${res.status}`);
+    }
+  },
     
 };
 
