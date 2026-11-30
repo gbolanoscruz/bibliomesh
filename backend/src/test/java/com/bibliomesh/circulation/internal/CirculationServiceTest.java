@@ -36,7 +36,9 @@ class CirculationServiceTest {
         roomConsultationRepository = mock(RoomConsultationRepository.class);
         catalogApi = mock(CatalogApi.class);
         patronsApi = mock(PatronsApi.class);
-        service = new CirculationService(loanRepository, roomConsultationRepository, catalogApi, patronsApi);
+        var jdbcTemplate = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        service = new CirculationService(
+                loanRepository, roomConsultationRepository, catalogApi, patronsApi, jdbcTemplate);
     }
 
     @Test

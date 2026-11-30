@@ -37,9 +37,9 @@ export default function HomePage() {
   const canManageTeam =
     adminSession?.role === "SUPER_ADMIN" || adminSession?.role === "SCHOOL_ADMIN";
 
-  async function loadStats() {
+  async function loadStats(schoolCode = selectedSchoolCode) {
     try {
-      const nextStats = await biblioApi.getStats();
+      const nextStats = await biblioApi.getStats(schoolCode || undefined);
       setStats(nextStats);
     } catch {
       // handled silently
@@ -79,6 +79,7 @@ export default function HomePage() {
     if (normalized) {
       saveSchoolCodeCookie(normalized);
     }
+    loadStats(normalized);
   }
 
   async function handleAdminLogin(e: FormEvent) {
@@ -136,6 +137,8 @@ export default function HomePage() {
       msg: `Etiqueta ${item.inscription} añadida a la cola de impresión.`,
     });
   }
+
+  
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">

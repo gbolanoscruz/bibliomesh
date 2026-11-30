@@ -34,22 +34,27 @@ public class CirculationController {
     }
 
     @GetMapping("/stats")
-    public DashboardStatsResponse getStats() {
-        return circulationService.getDashboardStats();
+    public DashboardStatsResponse getStats(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @org.springframework.web.bind.annotation.RequestParam(name = "school", required = false) String school) {
+        var principal = (authorization != null && !authorization.isBlank())
+                ? authTokenVerifier.requireAdmin(authorization)
+                : null;
+        return circulationService.getDashboardStats(school, principal);
     }
 
     @GetMapping("/loans/active")
     public List<LoanResponse> listActiveLoans(
             @RequestHeader(name = "Authorization", required = false) String authorization) {
-        authTokenVerifier.requireAdmin(authorization);
-        return circulationService.listActiveLoans();
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return circulationService.listActiveLoans(principal);
     }
 
     @GetMapping("/loans/history")
     public List<LoanResponse> listReturnedHistory(
             @RequestHeader(name = "Authorization", required = false) String authorization) {
-        authTokenVerifier.requireAdmin(authorization);
-        return circulationService.listRecentReturnedLoans();
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return circulationService.listRecentReturnedLoans(principal);
     }
 
     @PostMapping("/loans")
@@ -57,23 +62,23 @@ public class CirculationController {
     public LoanResponse checkout(
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @Valid @RequestBody CheckoutRequest request) {
-        authTokenVerifier.requireAdmin(authorization);
-        return circulationService.checkout(request);
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return circulationService.checkout(request, principal);
     }
 
     @PostMapping("/returns")
     public LoanResponse returnItem(
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @Valid @RequestBody ReturnRequest request) {
-        authTokenVerifier.requireAdmin(authorization);
-        return circulationService.returnItem(request.itemCode());
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return circulationService.returnItem(request.itemCode(), principal);
     }
 
     @GetMapping("/room-consultations")
     public List<RoomConsultationResponse> listRecentRoomConsultations(
             @RequestHeader(name = "Authorization", required = false) String authorization) {
-        authTokenVerifier.requireAdmin(authorization);
-        return circulationService.listRecentRoomConsultations();
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return circulationService.listRecentRoomConsultations(principal);
     }
 
     @PostMapping("/room-consultations")
@@ -81,7 +86,9 @@ public class CirculationController {
     public RoomConsultationResponse registerRoomConsultation(
             @RequestHeader(name = "Authorization", required = false) String authorization,
             @Valid @RequestBody RoomConsultationRequest request) {
-        authTokenVerifier.requireAdmin(authorization);
-        return circulationService.registerRoomConsultation(request);
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return circulationService.registerRoomConsultation(request, principal);
     }
+
+    
 }
