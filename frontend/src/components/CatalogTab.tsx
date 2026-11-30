@@ -1,5 +1,5 @@
 "use client";
-import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import {
   AudiovisualResource,
   biblioApi,
@@ -238,6 +238,8 @@ export function CatalogTab({
 
   const [previewBook, setPreviewBook] = useState<BibliographicTitle | null>(null);
 
+  const searchReqIdRef = useRef(0);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safeCoverPreviewUrl = toSafeImageUrl(coverUrl);
 
   useEffect(() => {
@@ -275,6 +277,7 @@ export function CatalogTab({
       availableOnly: filterAvailableOnly,
     }
   ) {
+    const reqId = ++searchReqIdRef.current;
     setLoadingTitles(true);
     try {
       const paged = await biblioApi.searchTitlesPaged(
@@ -284,6 +287,7 @@ export function CatalogTab({
         24,
         filters
       );
+      if (reqId !== searchReqIdRef.current) return;
       setTitles(paged.items);
       setPage(paged.page);
       setTotalPages(paged.totalPages);
@@ -291,7 +295,9 @@ export function CatalogTab({
     } catch {
       // handled silently
     } finally {
-      setLoadingTitles(false);
+      if (reqId === searchReqIdRef.current) {
+        setLoadingTitles(false);
+      }
     }
   }
 
@@ -300,6 +306,7 @@ export function CatalogTab({
     schoolCode = selectedSchoolCode,
     targetPage = avPage
   ) {
+    const reqId = ++searchReqIdRef.current;
     setLoadingTitles(true);
     try {
       const paged = await biblioApi.searchAudiovisualsPaged(
@@ -308,6 +315,7 @@ export function CatalogTab({
         targetPage,
         24
       );
+      if (reqId !== searchReqIdRef.current) return;
       setAudiovisuals(paged.items);
       setAvPage(paged.page);
       setAvTotalPages(paged.totalPages);
@@ -601,13 +609,18 @@ export function CatalogTab({
             onChange={(e) => {
               const val = e.target.value;
               setSearchQuery(val);
-              if (catalogView === "books") {
-                setPage(0);
-                loadBooks(val, selectedSchoolCode, 0);
-              } else {
-                setAvPage(0);
-                loadAudiovisuals(val, selectedSchoolCode, 0);
+              if (searchTimerRef.current) {
+                clearTimeout(searchTimerRef.current);
               }
+              searchTimerRef.current = setTimeout(() => {
+                if (catalogView === "books") {
+                  setPage(0);
+                  loadBooks(val, selectedSchoolCode, 0);
+                } else {
+                  setAvPage(0);
+                  loadAudiovisuals(val, selectedSchoolCode, 0);
+                }
+              }, 300);
             }}
             placeholder={
               catalogView === "books"

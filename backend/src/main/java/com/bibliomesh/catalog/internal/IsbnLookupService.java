@@ -101,7 +101,7 @@ public class IsbnLookupService {
                 String cover = meta.coverUrl();
                 if (cover == null || cover.isBlank()) {
                     cover = fetchFromOpenLibrary(candidate)
-                            .map(ExternalMetadata::coverUrl)
+                            .map(meta2 -> meta2.coverUrl())
                             .orElse(null);
                 }
                 return toFoundResponse(isbn, "GOOGLE_BOOKS", meta, cover);
@@ -191,13 +191,13 @@ public class IsbnLookupService {
                 return Optional.empty();
             }
             String author = book.authors() != null
-                    ? String.join(", ", book.authors().stream().map(NamedItem::name).toList())
+                    ? String.join(", ", book.authors().stream().map(item -> item.name()).toList())
                     : null;
             String publisher = (book.publishers() != null && !book.publishers().isEmpty())
                     ? book.publishers().getFirst().name()
                     : null;
             List<String> subjects = book.subjects() != null
-                    ? book.subjects().stream().map(NamedItem::name).limit(3).toList()
+                    ? book.subjects().stream().map(item -> item.name()).limit(3).toList()
                     : List.of();
             String cover = book.cover() != null
                     ? (book.cover().large() != null ? book.cover().large() : book.cover().medium())
