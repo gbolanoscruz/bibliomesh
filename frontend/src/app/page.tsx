@@ -5,9 +5,12 @@ import { biblioApi, DashboardStats, SchoolOption } from "@/lib/api";
 import {
   AdminSession,
   getSavedSchoolCode,
+  getSavedTheme,
   loadAdminSession,
   saveAdminSession,
   saveSchoolCodeCookie,
+  saveThemeCookie,
+  ThemeId,
 } from "@/lib/session";
 import { CatalogTab } from "@/components/CatalogTab";
 import { CirculationTab } from "@/components/CirculationTab";
@@ -40,6 +43,16 @@ export default function HomePage() {
 
   const [showSupportModal, setShowSupportModal] = useState(false);
 
+  const [theme, setTheme] = useState<ThemeId>("dark");
+
+  function handleSelectTheme(nextTheme: ThemeId) {
+    setTheme(nextTheme);
+    saveThemeCookie(nextTheme);
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.theme = nextTheme;
+    }
+  }
+
   async function loadStats(schoolCode = selectedSchoolCode) {
     try {
       const nextStats = await biblioApi.getStats(schoolCode || undefined);
@@ -68,6 +81,10 @@ export default function HomePage() {
       setSelectedSchoolCode(initialSchool);
       saveSchoolCodeCookie(initialSchool);
     }
+
+    const savedTheme = getSavedTheme();
+    setTheme(savedTheme);
+    document.documentElement.dataset.theme = savedTheme;
 
     loadStats();
     biblioApi
@@ -173,6 +190,18 @@ export default function HomePage() {
                 {s.code} — {s.name}
               </option>
             ))}
+          </select>
+
+          <select
+            aria-label="Seleccionar tema visual"
+            value={theme}
+            onChange={(e) => handleSelectTheme(e.target.value as ThemeId)}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200"
+          >
+            <option value="dark">🌙 Oscuro</option>
+            <option value="light">☀️ Claro</option>
+            <option value="blue">🌊 Azul</option>
+            <option value="pink">🌸 Rosado</option>
           </select>
 
           {isAdmin && (

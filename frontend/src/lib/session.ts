@@ -49,3 +49,23 @@ export function saveAdminSession(session: AdminSession | null): void {
   }
   window.sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
 }
+
+export type ThemeId = "dark" | "light" | "blue" | "pink";
+
+const THEME_COOKIE = "bibliomesh_theme";
+const VALID_THEMES: ThemeId[] = ["dark", "light", "blue", "pink"];
+
+export function getSavedTheme(): ThemeId {
+  if (typeof document === "undefined") return "dark";
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${THEME_COOKIE}=`));
+  const value = match ? decodeURIComponent(match.split("=")[1]) : "";
+  return VALID_THEMES.includes(value as ThemeId) ? (value as ThemeId) : "dark";
+}
+
+export function saveThemeCookie(theme: ThemeId) {
+  if (typeof document === "undefined") return;
+  const maxAge = 60 * 60 * 24 * 365; // 1 año
+  document.cookie = `${THEME_COOKIE}=${encodeURIComponent(theme)}; path=/; max-age=${maxAge}; SameSite=Lax`;
+}
