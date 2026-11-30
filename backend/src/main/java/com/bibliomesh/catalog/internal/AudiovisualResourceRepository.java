@@ -13,10 +13,10 @@ public interface AudiovisualResourceRepository extends JpaRepository<Audiovisual
             SELECT ar.* FROM audiovisual_resources ar
             WHERE (
                 :query IS NULL OR :query = '' OR
-                LOWER(ar.item_type) LIKE LOWER(CONCAT('%', :query, '%')) OR
-                LOWER(COALESCE(ar.description, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
-                LOWER(COALESCE(ar.author, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
-                LOWER(COALESCE(ar.publisher, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
+                LOWER(unaccent(ar.item_type)) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
+                LOWER(unaccent(COALESCE(ar.description, ''))) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
+                LOWER(unaccent(COALESCE(ar.author, ''))) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
+                LOWER(unaccent(COALESCE(ar.publisher, ''))) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
                 LOWER(ar.inscription_number) LIKE LOWER(CONCAT('%', :query, '%'))
             )
             AND (
@@ -33,10 +33,10 @@ public interface AudiovisualResourceRepository extends JpaRepository<Audiovisual
             SELECT COUNT(*) FROM audiovisual_resources ar
             WHERE (
                 :query IS NULL OR :query = '' OR
-                LOWER(ar.item_type) LIKE LOWER(CONCAT('%', :query, '%')) OR
-                LOWER(COALESCE(ar.description, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
-                LOWER(COALESCE(ar.author, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
-                LOWER(COALESCE(ar.publisher, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR
+                LOWER(unaccent(ar.item_type)) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
+                LOWER(unaccent(COALESCE(ar.description, ''))) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
+                LOWER(unaccent(COALESCE(ar.author, ''))) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
+                LOWER(unaccent(COALESCE(ar.publisher, ''))) LIKE LOWER(unaccent(CONCAT('%', :query, '%'))) OR
                 LOWER(ar.inscription_number) LIKE LOWER(CONCAT('%', :query, '%'))
             )
             AND (

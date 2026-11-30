@@ -1,6 +1,5 @@
 "use client";
-
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 import {
   AudiovisualResource,
   biblioApi,
@@ -29,6 +28,60 @@ function toSafeImageUrl(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+function normalizeForSearch(str: string): string {
+  return str
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function HighlightText({ text, query }: { text: string; query: string }) {
+  const cleanQuery = normalizeForSearch(query.trim());
+  if (!cleanQuery || !text) return <>{text}</>;
+
+  let norm = "";
+  const origIndices: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const base = normalizeForSearch(text[i]);
+    for (let j = 0; j < base.length; j++) {
+      norm += base[j];
+      origIndices.push(i);
+    }
+  }
+
+  const parts: ReactNode[] = [];
+  let cursorOrig = 0;
+  let searchFrom = 0;
+
+  while (searchFrom < norm.length) {
+    const matchIdx = norm.indexOf(cleanQuery, searchFrom);
+    if (matchIdx === -1) break;
+
+    const startOrig = origIndices[matchIdx];
+    const endOrig = origIndices[matchIdx + cleanQuery.length - 1] + 1;
+
+    if (startOrig > cursorOrig) {
+      parts.push(text.slice(cursorOrig, startOrig));
+    }
+    parts.push(
+      <mark
+        key={`${startOrig}-${endOrig}`}
+        className="rounded bg-amber-400/35 px-0.5 font-semibold text-inherit"
+      >
+        {text.slice(startOrig, endOrig)}
+      </mark>
+    );
+    cursorOrig = endOrig;
+    searchFrom = matchIdx + cleanQuery.length;
+  }
+
+  if (cursorOrig < text.length) {
+    parts.push(text.slice(cursorOrig));
+  }
+
+  return <>{parts.length > 0 ? parts : text}</>;
 }
 
 function BookCoverThumbnail({
@@ -684,10 +737,10 @@ export function CatalogTab({
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h3 className="text-base font-semibold text-white">
-                          {t.title}
+                          <HighlightText text={t.title} query={searchQuery} />
                         </h3>
                         <p className="text-sm text-slate-400">
-                          {t.author || "Autor no registrado"}
+                          <HighlightText text={t.author || "Autor no registrado"} query={searchQuery} />
                           {t.publicationYear ? ` (${t.publicationYear})` : ""}
                         </p>
                       </div>
@@ -813,7 +866,7 @@ export function CatalogTab({
                       </span>
                     </div>
                     <h3 className="mt-2 text-base font-semibold text-white">
-                      {av.description || av.itemType}
+                      <HighlightText text={av.description || av.itemType} query={searchQuery} />
                     </h3>
                     <p className="text-sm text-slate-400">
                       {[av.author, av.publisher, av.country, av.publicationYear]
