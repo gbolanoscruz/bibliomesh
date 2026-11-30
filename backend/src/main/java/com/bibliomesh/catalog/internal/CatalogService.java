@@ -245,10 +245,18 @@ public class CatalogService {
 
     private static BookCopyResponse toCopyResponse(BookCopy c) {
         return new BookCopyResponse(
-                c.getId(), c.getInscriptionNumber(), c.getBarcode(),
-                c.getStatus(), c.getShelfLocation(), c.isQueuedForLabel());
+                c.getId(),
+                c.getInscriptionNumber(),
+                c.getBarcode(),
+                c.getStatus(),
+                c.getShelfLocation(),
+                c.isQueuedForLabel(),
+                c.getPhysicalCondition(),
+                c.getUnavailableReason(),
+                c.getUnavailableNotes(),
+                c.isInLibrary());
     }
-
+    
     private static LibrarySettingsResponse toSettingsResponse(LibrarySettings s) {
         return new LibrarySettingsResponse(
                 s.getLibraryCode(), s.getLibraryName(), s.getInscriptionPrefix(),

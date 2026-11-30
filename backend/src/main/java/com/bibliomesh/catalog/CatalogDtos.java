@@ -60,7 +60,11 @@ public final class CatalogDtos {
             String barcode,
             CopyStatus status,
             String shelfLocation,
-            boolean queuedForLabel
+            boolean queuedForLabel,
+            PhysicalCondition physicalCondition,
+            String unavailableReason,
+            String unavailableNotes,
+            boolean inLibrary
     ) {}
 
     public record TitleResponse(

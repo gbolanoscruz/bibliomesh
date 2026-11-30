@@ -2,13 +2,19 @@ const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
 ).replace(/\/$/, "");
 
+export type PhysicalCondition = "EXCELLENT" | "GOOD" | "FAIR" | "POOR";
+
 export interface BookCopy {
   id: number;
   inscriptionNumber: string;
-  barcode: string | null;
+  barcode?: string;
   status: string;
-  shelfLocation: string | null;
-  queuedForLabel: boolean;
+  shelfLocation?: string;
+  queuedForLabel?: boolean;
+  physicalCondition?: PhysicalCondition;
+  unavailableReason?: string;
+  unavailableNotes?: string;
+  inLibrary?: boolean;
 }
 
 export interface BibliographicTitle {
@@ -234,7 +240,16 @@ export const biblioApi = {
       body: JSON.stringify(payload),
     }),
 
-  updateCopyStatus: (copyId: number, payload: UpdateCopyStatusPayload) =>
+  updateCopyStatus: (
+    copyId: number,
+    payload: {
+      status: string;
+      physicalCondition?: PhysicalCondition;
+      unavailableReason?: string;
+      unavailableNotes?: string;
+      inLibrary?: boolean;
+    }
+  ) =>
     requestJson<BookCopy>(`/api/catalog/copies/${copyId}/status`, {
       method: "PATCH",
       headers: getAuthHeaders(),
