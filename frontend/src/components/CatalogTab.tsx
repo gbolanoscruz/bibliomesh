@@ -17,6 +17,20 @@ interface CatalogTabProps {
   onStatsChanged: () => void;
 }
 
+function toSafeImageUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function BookCoverThumbnail({
   coverUrl,
   title,
@@ -170,6 +184,8 @@ export function CatalogTab({
   const [coverPreviewError, setCoverPreviewError] = useState(false);
 
   const [previewBook, setPreviewBook] = useState<BibliographicTitle | null>(null);
+
+  const safeCoverPreviewUrl = toSafeImageUrl(coverUrl);
 
   useEffect(() => {
     if (!previewBook) return;
@@ -452,9 +468,9 @@ export function CatalogTab({
             />
             {coverUrl.trim() && (
               <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
-                {!coverPreviewError ? (
+                {safeCoverPreviewUrl && !coverPreviewError ? (
                   <img
-                    src={coverUrl.trim()}
+                    src={safeCoverPreviewUrl}
                     alt="Vista previa de portada"
                     onError={() => setCoverPreviewError(true)}
                     className="h-24 w-16 shrink-0 rounded border border-slate-700 object-cover"
@@ -469,8 +485,8 @@ export function CatalogTab({
                     Vista previa de portada
                   </div>
                   <p className="truncate text-[11px] text-slate-500">
-                    {coverPreviewError
-                      ? "No se pudo cargar la imagen desde ese enlace."
+                    {!safeCoverPreviewUrl || coverPreviewError
+                      ? "Usa un enlace válido que empiece con https:// o http://."
                       : "Se guardará esta portada con el libro."}
                   </p>
                 </div>
