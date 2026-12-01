@@ -3,7 +3,7 @@
 [![Security & Vulnerability Scan](https://github.com/gbolanoscruz/bibliomesh/actions/workflows/security-scan.yml/badge.svg)](https://github.com/gbolanoscruz/bibliomesh/actions/workflows/security-scan.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Open-source, **multi-school library management system (with planned peer-to-peer federation)** featuring multi-source ISBN lookup, Dewey/Cutter cataloging, physical copy condition tracking, circulation & in-room consultation tracking, an accent-insensitive public OPAC, and peer-to-peer **interlibrary loans (ILL)**. Built as a **Modular Monolith** with **Spring Boot (Spring Modulith)**, **Next.js**, and **Neon Serverless PostgreSQL** on a **$0/month cloud architecture**.
+Open-source, **multi-school library management system (with planned peer-to-peer federation)** featuring multi-source ISBN lookup, Dewey/Cutter cataloging, physical copy condition tracking, circulation & in-room consultation tracking, an accent-insensitive public OPAC, admin analytics, and planned peer-to-peer **interlibrary loans (ILL)**. Built as a **Modular Monolith** with **Spring Boot (Spring Modulith)**, **Next.js**, and **Neon Serverless PostgreSQL** on a **$0/month cloud architecture**.
 
 ---
 
@@ -27,9 +27,10 @@ flowchart LR
 | Module | Responsibility | Status |
 | :--- | :--- | :---: |
 | **`auth`** | JWT authentication, role-based access (`SUPER_ADMIN` / school admins), and school-scoped permissions | ✅ Implemented |
-| **`catalog`** | Bibliographic titles (multi-source ISBN-10/13 auto-fill, cover preview, inline editing), physical copies (Dewey, Cutter, inscription #, physical condition & availability), audiovisual resources, tech equipment, and spine/barcode label queues | ✅ Implemented |
+| **`catalog`** | Bibliographic titles (multi-source ISBN-10/13 auto-fill, cover preview, inline editing), physical copies (Dewey, Cutter, inscription #, physical condition & availability), audiovisual & didactic resource CRUD, tech equipment, and spine/barcode label queues | ✅ Implemented |
 | **`patrons`** | Students, teachers, and staff profiles (grade/section, active status, borrowing limits) | ✅ Implemented |
 | **`circulation`** | External loans, barcode-driven returns, in-room consultations with recent history & undo, and dashboard stats | ✅ Implemented |
+| **`reports`** | Read-only admin analytics via SQL aggregations: loan charts (day/week/month/year), Top 10 books & patrons, and overdue alerts with CSV export | ✅ Implemented |
 | **`support`** | Public support & bug reporting modal connected to GitHub Issues API (honeypot + IP rate limiting + direct GitHub fallback) | ✅ Implemented |
 | **`interlibrary`** | Federated availability search and library-to-library loan custody workflow | 🚧 Planned |
 
@@ -39,8 +40,9 @@ flowchart LR
 
 - **Public OPAC & Smart Search:** Read-only public catalog by school with accent-insensitive PostgreSQL `unaccent` search, debounced live filtering, highlighted search matches, and MEP filters (*Lectura Recreativa*, *Lectura Recomendada*, *Solo disponibles*).
 - **Multi-Source ISBN Auto-Cataloging:** Automatic ISBN-10 ↔ ISBN-13 conversion cascading through Local Catalog → Google Books → Open Library (Books & Search APIs) → Crossref, with live cover URL preview.
-- **Granular Copy Management:** Edit bibliographic metadata (`EditTitleModal`) and track individual copy status (`AVAILABLE`, `LOANED`, `DAMAGED`, `LOST`, `WITHDRAWN`), physical condition (`EXCELLENT`, `GOOD`, `FAIR`, `POOR`), and inventory verification (`EditCopyModal`).
+- **Granular Catalog & Copy Management:** Edit bibliographic metadata (`EditTitleModal`), create/edit audiovisual and didactic materials (`EditAudiovisualModal`), and track individual copy status (`AVAILABLE`, `LOANED`, `DAMAGED`, `LOST`, `WITHDRAWN`), physical condition (`EXCELLENT`, `GOOD`, `FAIR`, `POOR`), and inventory verification (`EditCopyModal`).
 - **Circulation & In-Room Consultations:** Scanner-friendly checkout/return workflow plus fast in-room consultation logging with recent history and one-click undo.
+- **Admin Analytics & Overdue Management:** Dedicated `Reports` tab featuring zero-dependency SVG loan charts (day, week, month, year), Top 10 most requested books (loans + in-room consultations), Top 10 active readers, and overdue loan alerts with one-click copyable reminder messages and CSV export.
 - **Customizable UI Themes:** Persistent cookie-based theme selector (`Dark`, `Light`, `Blue`, `Pink`) for both readers and staff.
 - **Frictionless Support Reporting:** Built-in support modal that opens labeled GitHub Issues without requiring users to have a GitHub account.
 
@@ -89,10 +91,11 @@ bibliomesh/
 ## 🗺️ Roadmap
 
 - [x] Repository bootstrap, GPLv3 license, and DevSecOps guardrails (Rulesets, Trivy, CodeQL)
-- [x] Architecture Decision Records (Spring Modulith & Federated ILL)
+- [x] Architecture Decision Records (`ADR-001`–`ADR-007`)
 - [x] PostgreSQL schema design (Flyway `V1`–`V6`, including `unaccent`) & Spring Modulith modules
 - [x] Multi-source ISBN auto-cataloging (Google Books + Open Library + Crossref) & cover preview
-- [x] Next.js Admin Panel + Public OPAC + Theme selector + Copy condition tracking + GitHub Issues support modal
+- [x] Next.js Admin Panel + Public OPAC + Theme selector + Copy condition tracking + Audiovisual CRUD + GitHub Issues support modal
+- [x] Admin analytics & reporting module (`reports`) with loan charts, Top 10 rankings, and overdue CSV/clipboard alerts
 - [ ] Federated interlibrary loan module (`interlibrary`)
 
 ---
@@ -107,3 +110,4 @@ bibliomesh/
 - [ADR-004: Accent-Insensitive Catalog Search via PostgreSQL `unaccent`](docs/adr/004-postgres-unaccent-search.md)
 - [ADR-005: Public Support Reporting via Backend GitHub Issues Proxy](docs/adr/005-public-support-github-issues-proxy.md)
 - [ADR-006: Multi-Source ISBN Lookup Cascade with ISBN-10/13 Normalization](docs/adr/006-multi-source-isbn-cascade.md)
+- [ADR-007: Read-Model Reporting Module and Zero-Dependency Analytics](docs/adr/007-reporting-read-model-and-zero-dep-analytics.md)
