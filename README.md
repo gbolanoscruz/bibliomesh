@@ -3,7 +3,7 @@
 [![Security & Vulnerability Scan](https://github.com/gbolanoscruz/bibliomesh/actions/workflows/security-scan.yml/badge.svg)](https://github.com/gbolanoscruz/bibliomesh/actions/workflows/security-scan.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Open-source, **multi-school library management system (with planned peer-to-peer federation)** featuring multi-source ISBN lookup, Dewey/Cutter cataloging, physical copy condition tracking, circulation & in-room consultation tracking, an accent-insensitive public OPAC, admin analytics, and planned peer-to-peer **interlibrary loans (ILL)**. Built as a **Modular Monolith** with **Spring Boot (Spring Modulith)**, **Next.js**, and **Neon Serverless PostgreSQL** on a **$0/month cloud architecture**.
+Open-source, **multi-school library management system (with planned peer-to-peer federation)** featuring multi-source ISBN lookup, Dewey/Cutter cataloging, physical copy condition tracking, circulation & in-room consultation tracking, an accent-insensitive public OPAC, admin analytics with automated monthly Excel/email digests, and planned peer-to-peer **interlibrary loans (ILL)**. Built as a **Modular Monolith** with **Spring Boot (Spring Modulith)**, **Next.js**, and **Neon Serverless PostgreSQL** on a **$0/month cloud architecture**.
 
 ---
 
@@ -15,9 +15,11 @@ Each school can manage its own library catalog and circulation while keeping stu
 flowchart LR
     Staff([Librarian / Scanner]) -->|HTTPS| UI[Next.js Web & PWA<br/>Themes · OPAC · Admin]
     Student([Students / Public]) -->|HTTPS| UI
+    Cron([GitHub Actions Cron<br/>1st of Month]) -->|X-Cron-Secret| API
     UI -->|REST API| API[BiblioMesh Backend<br/>Spring Boot + Spring Modulith]
     API -->|ISBN Lookup| Ext[Google Books · Open Library<br/>+ Crossref Fallback]
     API -->|Support Issues| GH[GitHub Issues API]
+    API -->|Monthly Digest + XLSX| SMTP[Gmail SMTP]
     API -->|JDBC / Flyway| DB[(Neon PostgreSQL<br/>with unaccent)]
     API <-->|Federated ILL API<br/>No Student PII| Peer[Partner School<br/>BiblioMesh Node]
 ```
@@ -30,7 +32,7 @@ flowchart LR
 | **`catalog`** | Bibliographic titles (multi-source ISBN-10/13 auto-fill, cover preview, inline editing), physical copies (Dewey, Cutter, inscription #, physical condition & availability), audiovisual & didactic resource CRUD, tech equipment, and spine/barcode label queues | ✅ Implemented |
 | **`patrons`** | Students, teachers, and staff profiles (grade/section, active status, borrowing limits) | ✅ Implemented |
 | **`circulation`** | External loans, barcode-driven returns, in-room consultations with recent history & undo, and dashboard stats | ✅ Implemented |
-| **`reports`** | Read-only admin analytics via SQL aggregations: loan charts (day/week/month/year), Top 10 books & patrons, and overdue alerts with CSV export | ✅ Implemented |
+| **`reports`** | Read-only admin analytics via SQL aggregations (loan charts, Top 10 books & patrons, overdue CSV/clipboard alerts) plus automated monthly HTML email digests with 6-month trend charts and 5-sheet `.xlsx` raw-data attachments | ✅ Implemented |
 | **`support`** | Public support & bug reporting modal connected to GitHub Issues API (honeypot + IP rate limiting + direct GitHub fallback) | ✅ Implemented |
 | **`interlibrary`** | Federated availability search and library-to-library loan custody workflow | 🚧 Planned |
 
@@ -43,6 +45,7 @@ flowchart LR
 - **Granular Catalog & Copy Management:** Edit bibliographic metadata (`EditTitleModal`), create/edit audiovisual and didactic materials (`EditAudiovisualModal`), and track individual copy status (`AVAILABLE`, `LOANED`, `DAMAGED`, `LOST`, `WITHDRAWN`), physical condition (`EXCELLENT`, `GOOD`, `FAIR`, `POOR`), and inventory verification (`EditCopyModal`).
 - **Circulation & In-Room Consultations:** Scanner-friendly checkout/return workflow plus fast in-room consultation logging with recent history and one-click undo.
 - **Admin Analytics & Overdue Management:** Dedicated `Reports` tab featuring zero-dependency SVG loan charts (day, week, month, year), Top 10 most requested books (loans + in-room consultations), Top 10 active readers, and overdue loan alerts with one-click copyable reminder messages and CSV export.
+- **Automated Monthly Email Digests:** Scheduled via GitHub Actions Cron on the 1st of every month (with manual `workflow_dispatch` support), sending each school's administrators an HTML report with 6-month trend charts, catalog condition breakdown, overdue summary, Top 10 rankings, and a 5-sheet Excel (`.xlsx`) raw-data attachment.
 - **Customizable UI Themes:** Persistent cookie-based theme selector (`Dark`, `Light`, `Blue`, `Pink`) for both readers and staff.
 - **Frictionless Support Reporting:** Built-in support modal that opens labeled GitHub Issues without requiring users to have a GitHub account.
 
@@ -50,23 +53,26 @@ flowchart LR
 
 ## 🛠️ Tech Stack
 
-- **Backend:** Java 25, Spring Boot, Spring Modulith, Spring Data JPA, Flyway (`V1`–`V6`), Spring Security (JWT)
+- **Backend:** Java 25, Spring Boot, Spring Modulith, Spring Data JPA, Spring Mail, FastExcel, Flyway (`V1`–`V7`), Spring Security (JWT)
 - **Frontend:** Next.js (React + TypeScript), Tailwind CSS
 - **Database:** Neon Serverless PostgreSQL (`unaccent` extension enabled)
 - **Hosting ($0/mo):** Google Cloud Run (Backend) + Cloudflare Workers / Vercel (Frontend)
-- **CI/CD & DevSecOps:** GitHub Actions, Trivy, CodeQL, Dependabot, GitHub Rulesets
+- **CI/CD & DevSecOps:** GitHub Actions (CI, Cloud Run deploy, Monthly Report Cron), Trivy, CodeQL, Dependabot, GitHub Rulesets
 
 ---
 
-## ⚙️ Environment Variables (Backend / Cloud Run)
+## ⚙️ Environment Variables & Secrets
 
-| Variable | Description |
-| :--- | :--- |
-| `DB_URL` / `DB_USER` / `DB_PASSWORD` | Neon PostgreSQL JDBC connection credentials |
-| `JWT_SECRET` | Secret key (32+ chars) used to sign admin JWT sessions |
-| `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` | Initial `SUPER_ADMIN` bootstrap credentials |
-| `APP_GITHUB_TOKEN` | Fine-grained GitHub PAT (`Issues: Read and write` on this repo) for the support modal |
-| `APP_GITHUB_REPO` | Target repository for support issues (default: `gbolanoscruz/bibliomesh`) |
+| Variable / Secret | Scope | Description |
+| :--- | :---: | :--- |
+| `DB_URL` / `DB_USER` / `DB_PASSWORD` | Cloud Run | Neon PostgreSQL JDBC connection credentials |
+| `JWT_SECRET` | Cloud Run | Secret key (32+ chars) used to sign admin JWT sessions |
+| `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` | Cloud Run | Initial `SUPER_ADMIN` bootstrap credentials |
+| `APP_GITHUB_TOKEN` | Cloud Run | Fine-grained GitHub PAT (`Issues: Read and write` on this repo) for the support modal |
+| `APP_GITHUB_REPO` | Cloud Run | Target repository for support issues (default: `gbolanoscruz/bibliomesh`) |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | Cloud Run | Dedicated Gmail address and 16-char App Password for SMTP delivery |
+| `REPORTS_CRON_SECRET` | Cloud Run + Actions | Shared secret sent via `X-Cron-Secret` to authorize monthly digest dispatch |
+| `BACKEND_URL` | GitHub Actions | Public Cloud Run base URL used by `monthly-report.yml` |
 
 ---
 
@@ -76,7 +82,7 @@ flowchart LR
 bibliomesh/
 ├── .github/
 │   ├── pull_request_template.md
-│   └── workflows/               # CI/CD, Cloud Run deploy, Trivy & CodeQL scans
+│   └── workflows/               # CI/CD, Cloud Run deploy, monthly report cron, Trivy & CodeQL scans
 ├── backend/                     # Spring Boot + Spring Modulith API
 ├── frontend/                    # Next.js admin panel + public OPAC
 ├── docs/
@@ -91,11 +97,11 @@ bibliomesh/
 ## 🗺️ Roadmap
 
 - [x] Repository bootstrap, GPLv3 license, and DevSecOps guardrails (Rulesets, Trivy, CodeQL)
-- [x] Architecture Decision Records (`ADR-001`–`ADR-007`)
-- [x] PostgreSQL schema design (Flyway `V1`–`V6`, including `unaccent`) & Spring Modulith modules
+- [x] Architecture Decision Records (`ADR-001`–`ADR-008`)
+- [x] PostgreSQL schema design (Flyway `V1`–`V7`, including `unaccent`) & Spring Modulith modules
 - [x] Multi-source ISBN auto-cataloging (Google Books + Open Library + Crossref) & cover preview
 - [x] Next.js Admin Panel + Public OPAC + Theme selector + Copy condition tracking + Audiovisual CRUD + GitHub Issues support modal
-- [x] Admin analytics & reporting module (`reports`) with loan charts, Top 10 rankings, and overdue CSV/clipboard alerts
+- [x] Admin analytics (`reports`) with loan charts, Top 10 rankings, overdue CSV/clipboard alerts, and automated monthly email + Excel digests
 - [ ] Federated interlibrary loan module (`interlibrary`)
 
 ---
@@ -111,3 +117,4 @@ bibliomesh/
 - [ADR-005: Public Support Reporting via Backend GitHub Issues Proxy](docs/adr/005-public-support-github-issues-proxy.md)
 - [ADR-006: Multi-Source ISBN Lookup Cascade with ISBN-10/13 Normalization](docs/adr/006-multi-source-isbn-cascade.md)
 - [ADR-007: Read-Model Reporting Module and Zero-Dependency Analytics](docs/adr/007-reporting-read-model-and-zero-dep-analytics.md)
+- [ADR-008: Automated Monthly Email Reports via GitHub Actions Cron, Gmail SMTP, and FastExcel](docs/adr/008-automated-monthly-email-reports.md)
