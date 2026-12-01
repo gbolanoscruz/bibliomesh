@@ -21,7 +21,7 @@ We extend the read-only `com.bibliomesh.reports` module with a monthly digest pi
 1. **External Trigger via GitHub Actions Cron (`.github/workflows/monthly-report.yml`):**
    - Because Cloud Run scales to zero when idle, Spring's in-process `@Scheduled` tasks are unreliable without paying for minimum instances.
    - A GitHub Actions workflow runs on schedule (`0 13 1 * *`, 7:00 AM `America/Costa_Rica` on the 1st of each month) and supports manual `workflow_dispatch` with an optional `month` (`YYYY-MM`) parameter.
-   - The workflow declares `permissions: {}` to enforce least-privilege `GITHUB_TOKEN` security (CodeQL compliant).
+   - The workflow declares `permissions: {}` to enforce least-privilege `GITHUB_TOKEN` security.
 2. **Constant-Time Secret Authentication (`X-Cron-Secret`):**
    - The endpoint `POST /api/reports/monthly-digest/dispatch` validates the `X-Cron-Secret` header against `REPORTS_CRON_SECRET` using `MessageDigest.isEqual` (constant-time comparison), avoiding storing admin JWTs or passwords in the cron workflow.
 3. **Gmail SMTP + Decoupled Actuator Health Check:**

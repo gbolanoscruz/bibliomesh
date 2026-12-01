@@ -18,7 +18,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @TestPropertySource(properties = {
     "spring.flyway.enabled=true",
-    "spring.jpa.hibernate.ddl-auto=validate"
+    "spring.jpa.hibernate.ddl-auto=validate",
+    "app.jwt.secret=test-secret-key-at-least-32-characters-long!"
 })
 class FlywayAndSchemaIntegrationTest {
 

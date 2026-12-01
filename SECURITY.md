@@ -15,8 +15,6 @@
 
 - **Branch Protection (`main`):** GitHub Rulesets block direct pushes and require Pull Requests with passing status checks.
 - **Vulnerability Scanning:** **Trivy** runs automatically on every Pull Request to catch `CRITICAL` and `HIGH` CVEs and misconfigurations.
-- **Static Analysis (SAST):** **CodeQL** continuously analyzes Java, TypeScript/JavaScript, and GitHub Actions workflows.
-- **Dependency Hygiene:** **Dependabot** monitors Maven, npm, Docker, and GitHub Actions dependencies.
 - **Student Privacy by Design:** In federated interlibrary lending, patron/student PII never leaves the home library database; only institutional loan requests and catalog availability are exchanged between peer nodes.
 - **Secret Hygiene:** Database URLs, API keys, and tokens are never committed to version control.
 

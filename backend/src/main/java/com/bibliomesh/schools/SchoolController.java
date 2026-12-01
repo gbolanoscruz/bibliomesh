@@ -1,5 +1,7 @@
 package com.bibliomesh.schools;
 
+import com.bibliomesh.auth.AuthPrincipal;
+import com.bibliomesh.auth.AuthTokenVerifier;
 import com.bibliomesh.schools.SchoolDtos.CreateSchoolRequest;
 import com.bibliomesh.schools.SchoolDtos.InscriptionCodeResponse;
 import com.bibliomesh.schools.SchoolDtos.SchoolResponse;
@@ -24,9 +26,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class SchoolController {
 
     private final SchoolService schoolService;
+    private final AuthTokenVerifier authTokenVerifier;
 
-    public SchoolController(SchoolService schoolService) {
+    public SchoolController(SchoolService schoolService, AuthTokenVerifier authTokenVerifier) {
         this.schoolService = schoolService;
+        this.authTokenVerifier = authTokenVerifier;
     }
 
     // Lectura pública sin login para que los lectores elijan su escuela
@@ -40,14 +44,15 @@ public class SchoolController {
         return schoolService.getByCode(code);
     }
 
-    // Super Admin crea escuelas (valida rol/alcance cuando conectemos el JWT)
+    // Super Admin crea escuelas
     @PostMapping("/admin/schools")
     @ResponseStatus(HttpStatus.CREATED)
     public SchoolResponse createSchool(
-        @RequestHeader(value = "X-User-Role", required = false) String role,
+        @RequestHeader(value = "Authorization", required = false) String authorization,
         @Valid @RequestBody CreateSchoolRequest request
     ) {
-        requireSuperAdmin(role);
+        AuthPrincipal principal = authTokenVerifier.requireAdmin(authorization);
+        requireSuperAdmin(principal);
         return schoolService.createSchool(request);
     }
 
@@ -55,11 +60,11 @@ public class SchoolController {
     @PutMapping("/admin/schools/{schoolId}/settings")
     public SchoolResponse updateSchoolSettings(
         @PathVariable Long schoolId,
-        @RequestHeader(value = "X-User-Role", required = false) String role,
-        @RequestHeader(value = "X-User-School-Id", required = false) Long userSchoolId,
+        @RequestHeader(value = "Authorization", required = false) String authorization,
         @Valid @RequestBody UpdateSchoolSettingsRequest request
     ) {
-        requireSchoolScope(role, userSchoolId, schoolId);
+        AuthPrincipal principal = authTokenVerifier.requireAdmin(authorization);
+        requireSchoolScope(principal, schoolId);
         return schoolService.updateSettings(schoolId, request);
     }
 
@@ -67,28 +72,28 @@ public class SchoolController {
     @PostMapping("/admin/schools/{schoolId}/inscriptions/next")
     public InscriptionCodeResponse nextInscription(
         @PathVariable Long schoolId,
-        @RequestHeader(value = "X-User-Role", required = false) String role,
-        @RequestHeader(value = "X-User-School-Id", required = false) Long userSchoolId
+        @RequestHeader(value = "Authorization", required = false) String authorization
     ) {
-        requireSchoolScope(role, userSchoolId, schoolId);
+        AuthPrincipal principal = authTokenVerifier.requireAdmin(authorization);
+        requireSchoolScope(principal, schoolId);
         return schoolService.generateNextInscription(schoolId);
     }
 
-    private void requireSuperAdmin(String role) {
-        if (!"SUPER_ADMIN".equalsIgnoreCase(role)) {
+    private void requireSuperAdmin(AuthPrincipal principal) {
+        if (!principal.isSuperAdmin()) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN, "Solo SUPER_ADMIN puede crear escuelas"
             );
         }
     }
 
-    private void requireSchoolScope(String role, Long userSchoolId, Long targetSchoolId) {
-        if ("SUPER_ADMIN".equalsIgnoreCase(role)) {
+    private void requireSchoolScope(AuthPrincipal principal, Long targetSchoolId) {
+        if (principal.isSuperAdmin()) {
             return;
         }
-        boolean isSchoolStaff = "SCHOOL_ADMIN".equalsIgnoreCase(role)
-            || "LIBRARIAN".equalsIgnoreCase(role);
-        if (!isSchoolStaff || userSchoolId == null || !userSchoolId.equals(targetSchoolId)) {
+        boolean isSchoolStaff = "SCHOOL_ADMIN".equals(principal.role())
+            || "LIBRARIAN".equals(principal.role());
+        if (!isSchoolStaff || !principal.canManageSchool(targetSchoolId)) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN, "No tienes permiso para modificar esta escuela"
             );

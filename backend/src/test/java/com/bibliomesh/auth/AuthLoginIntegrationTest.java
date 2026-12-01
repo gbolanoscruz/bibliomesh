@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bibliomesh.auth.AuthDtos.AdminSessionResponse;
 import com.bibliomesh.auth.AuthDtos.LoginRequest;
+import com.bibliomesh.auth.internal.AdminUserRepository;
+import com.bibliomesh.auth.internal.PasswordService;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -36,6 +39,12 @@ class AuthLoginIntegrationTest {
 
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private AdminUserRepository adminUserRepository;
+
+    @Autowired
+    private PasswordService passwordService;
 
     private RestClient client() {
         return RestClient.create("http://localhost:" + port);
@@ -84,6 +93,59 @@ class AuthLoginIntegrationTest {
                 .uri("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(new LoginRequest("nobody@bibliomesh.test", "SuperSecureTestPass123!"))
+                .retrieve()
+                .toBodilessEntity()
+        )
+            .isInstanceOf(HttpClientErrorException.class)
+            .satisfies(ex -> assertThat(((HttpClientErrorException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
+    void schoolAdministrationRequiresBearerAuthentication() {
+        assertThatThrownBy(() ->
+            client()
+                .post()
+                .uri("/api/admin/schools")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"code\":\"TEST\",\"name\":\"Test School\",\"padding\":0}")
+                .retrieve()
+                .toBodilessEntity()
+        )
+            .isInstanceOf(HttpClientErrorException.class)
+            .satisfies(ex -> assertThat(((HttpClientErrorException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
+    void deactivatedAccountTokenIsRejected() {
+        AdminUser user = new AdminUser();
+        user.setEmail("inactive-test@bibliomesh.test");
+        user.setPasswordHash(passwordService.hash("InactiveTestPass123!"));
+        user.setFullName("Inactive Test");
+        user.setRole("SUPER_ADMIN");
+        user.setSchoolId(null);
+        user.setActive(true);
+        adminUserRepository.save(user);
+
+        AdminSessionResponse session = client()
+            .post()
+            .uri("/api/auth/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(new LoginRequest(
+                "inactive-test@bibliomesh.test",
+                "InactiveTestPass123!"))
+            .retrieve()
+            .body(AdminSessionResponse.class);
+
+        user.setActive(false);
+        adminUserRepository.save(user);
+
+        assertThatThrownBy(() ->
+            client()
+                .get()
+                .uri("/api/auth/users")
+                .header("Authorization", "Bearer " + session.token())
                 .retrieve()
                 .toBodilessEntity()
         )

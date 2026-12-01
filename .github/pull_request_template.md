@@ -23,6 +23,6 @@
 ## DevSecOps & Documentation Checklist
 
 - [ ] **Secret Hygiene:** No database credentials, API keys, `.env` files, or private keys committed.
-- [ ] **Security Checks:** Trivy Vulnerability Scanner and CodeQL pass without new blocking alerts.
+- [ ] **Security Checks:** Trivy Vulnerability Scanner passes without new blocking alerts.
 - [ ] **Conventional Commits:** Branch name and commit messages follow `CONTRIBUTING.md`.
 - [ ] **Docs as Code:** Updated `README.md` or added an ADR in `docs/adr/` if architecture changed.
