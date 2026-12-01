@@ -18,8 +18,9 @@ import { LabelQueueItem, LabelsTab } from "@/components/LabelsTab";
 import { PatronsTab } from "@/components/PatronsTab";
 import { TeamTab } from "@/components/TeamTab";
 import { SupportModal } from "@/components/SupportModal";
+import { ReportsTab } from "@/components/ReportsTab";
 
-type Tab = "catalog" | "circulation" | "patrons" | "labels" | "team";
+type Tab = "catalog" | "circulation" | "patrons" | "labels" | "reports" | "team";
 
 export default function HomePage() {
   const [tab, setTab] = useState<Tab>("catalog");
@@ -212,6 +213,7 @@ export default function HomePage() {
                   ["circulation", "Circulación y Sala"],
                   ["patrons", "Lectores"],
                   ["labels", `Etiquetas (${labelQueue.length})`],
+                  ["reports", "Informes"],
                   ...(canManageTeam ? ([["team", "Equipo"]] as const) : []),
                 ] as const
               ).map(([id, label]) => (
@@ -339,6 +341,13 @@ export default function HomePage() {
         <LabelsTab
           labelQueue={labelQueue}
           onClear={() => setLabelQueue([])}
+        />
+      )}
+
+      {isAdmin && tab === "reports" && (
+        <ReportsTab
+          selectedSchoolCode={selectedSchoolCode}
+          onBanner={setBanner}
         />
       )}
 

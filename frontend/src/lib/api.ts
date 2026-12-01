@@ -335,6 +335,14 @@ export const biblioApi = {
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     }),
+  getReportsOverview: (period: ReportPeriod, schoolCode?: string) => {
+    const params = new URLSearchParams({ period });
+    if (schoolCode) params.set("school", schoolCode);
+    return requestJson<ReportsOverview>(
+      `/api/reports/overview?${params.toString()}`,
+      { headers: getAuthHeaders() }
+    );
+  },
 };
 
 export interface PatronRecord {
@@ -498,4 +506,53 @@ export interface SaveAudiovisualPayload {
   country?: string;
   publicationYear?: string;
   schoolCode?: string;
+}
+
+export type ReportPeriod = "DAY" | "WEEK" | "MONTH" | "YEAR";
+
+export interface ReportPeriodPoint {
+  label: string;
+  loanCount: number;
+}
+
+export interface TopBookEntry {
+  titleId: number;
+  title: string;
+  author?: string;
+  loanCount: number;
+  consultationCount: number;
+  totalRequests: number;
+}
+
+export interface TopPatronEntry {
+  patronId: number;
+  identificationNumber: string;
+  fullName: string;
+  gradeSection?: string;
+  patronType: string;
+  loanCount: number;
+}
+
+export interface OverdueLoanEntry {
+  loanId: number;
+  loanCode: string;
+  itemCode: string;
+  itemTitle: string;
+  patronName: string;
+  patronIdentification: string;
+  gradeSection?: string;
+  phone?: string;
+  email?: string;
+  dueDate: string;
+  daysOverdue: number;
+}
+
+export interface ReportsOverview {
+  period: ReportPeriod;
+  totalLoansInPeriod: number;
+  overdueCount: number;
+  loansByPeriod: ReportPeriodPoint[];
+  topBooks: TopBookEntry[];
+  topPatrons: TopPatronEntry[];
+  overdueLoans: OverdueLoanEntry[];
 }
