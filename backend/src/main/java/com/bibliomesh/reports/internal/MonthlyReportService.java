@@ -1,5 +1,9 @@
 package com.bibliomesh.reports.internal;
 
+import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.OverdueRow;
+import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.RawLoanRow;
+import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.SimpleRank;
+import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.TrendRow;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDate;
@@ -12,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -23,6 +28,8 @@ public class MonthlyReportService {
 
     private static final ZoneId CR_ZONE = ZoneId.of("America/Costa_Rica");
     private static final Locale ES_CR = Locale.forLanguageTag("es-CR");
+    private static final String XLSX_MIME =
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
@@ -44,14 +51,13 @@ public class MonthlyReportService {
     ) {}
 
     private record SchoolInfo(Long id, String code, String name) {}
-    private record SimpleRank(String label, String detail, long count) {}
-    private record OverdueRow(String itemTitle, String itemCode, String patronName, LocalDate dueDate, long daysOverdue) {}
 
     @Transactional(readOnly = true)
     public DispatchSummary dispatchMonthlyReports(YearMonth targetMonth) {
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         if (mailSender == null) {
-            throw new IllegalStateException("JavaMailSender no está configurado (revisa MAIL_USERNAME y MAIL_PASSWORD)");
+            throw new IllegalStateException(
+                    "JavaMailSender no está configurado (revisa MAIL_USERNAME y MAIL_PASSWORD)");
         }
 
         YearMonth month = targetMonth != null
@@ -73,30 +79,18 @@ public class MonthlyReportService {
             if (recipients.isEmpty()) {
                 continue;
             }
-            String html = buildSchoolReportHtml(school, monthLabel, startDate, endExclusive);
-            String subject = "📚 BiblioMesh · Informe Mensual (" + monthLabel + ") — " + school.name();
-            sendHtmlEmail(mailSender, recipients, subject, html);
+            sendSchoolReport(mailSender, school, recipients, month, monthLabel, startDate, endExclusive);
             emailsSent += recipients.size();
         }
 
         return new DispatchSummary(month.toString(), schools.size(), emailsSent);
     }
 
-    private List<String> fetchRecipients(Long schoolId) {
-        return jdbcTemplate.queryForList(
-                """
-                SELECT DISTINCT email
-                FROM admin_users
-                WHERE active = TRUE
-                  AND email IS NOT NULL
-                  AND (school_id = ? OR role = 'SUPER_ADMIN')
-                """,
-                String.class,
-                schoolId);
-    }
-
-    private String buildSchoolReportHtml(
+    private void sendSchoolReport(
+            JavaMailSender mailSender,
             SchoolInfo school,
+            List<String> recipients,
+            YearMonth month,
             String monthLabel,
             LocalDate startDate,
             LocalDate endExclusive) {
@@ -146,11 +140,121 @@ public class MonthlyReportService {
                 """,
                 school.id(), startDate, endExclusive);
 
-        List<OverdueRow> overdue = jdbcTemplate.query(
+        List<TrendRow> trends = fetchSixMonthTrend(school.id(), month);
+        List<RawLoanRow> rawLoans = fetchRawLoansInMonth(school.id(), startDate, endExclusive);
+        List<OverdueRow> overdue = fetchOverdue(school.id());
+        List<SimpleRank> topBooks = fetchTopBooks(school.id(), startDate, endExclusive);
+        List<SimpleRank> topPatrons = fetchTopPatrons(school.id(), startDate, endExclusive);
+        Map<String, Long> conditionCounts = fetchConditionCounts(school.id());
+
+        String html = buildHtml(
+                school, monthLabel, loansInMonth, newBooksInMonth, newAudiovisualsInMonth,
+                damagedInMonth, lostInMonth, trends, overdue, topBooks, topPatrons, conditionCounts);
+
+        byte[] excelBytes = MonthlyReportExcelBuilder.buildWorkbook(
+                school.name(), monthLabel, trends, rawLoans, overdue, topBooks, topPatrons,
+                conditionCounts, newBooksInMonth, newAudiovisualsInMonth, damagedInMonth, lostInMonth);
+
+        String subject = "📚 BiblioMesh · Informe Mensual (" + monthLabel + ") — " + school.name();
+        String fileName = "informe-bibliomesh-" + school.code().toLowerCase(Locale.ROOT)
+                + "-" + month + ".xlsx";
+
+        sendHtmlEmailWithAttachment(mailSender, recipients, subject, html, fileName, excelBytes);
+    }
+
+    private List<TrendRow> fetchSixMonthTrend(Long schoolId, YearMonth targetMonth) {
+        LocalDate rangeStart = targetMonth.minusMonths(5).atDay(1);
+        LocalDate rangeEnd = targetMonth.atDay(1);
+
+        return jdbcTemplate.query(
                 """
-                SELECT COALESCE(bt.title, tr.name, 'Recurso') AS item_title,
+                WITH months AS (
+                    SELECT generate_series(?::date, ?::date, INTERVAL '1 month')::date AS m
+                ),
+                loan_m AS (
+                    SELECT DATE_TRUNC('month', loaned_at AT TIME ZONE 'America/Costa_Rica')::date AS m, COUNT(*) AS cnt
+                    FROM loans
+                    WHERE school_id = ?
+                    GROUP BY 1
+                ),
+                consult_m AS (
+                    SELECT DATE_TRUNC('month', consulted_at AT TIME ZONE 'America/Costa_Rica')::date AS m, COUNT(*) AS cnt
+                    FROM room_consultations
+                    WHERE school_id = ?
+                    GROUP BY 1
+                ),
+                copy_m AS (
+                    SELECT DATE_TRUNC('month', created_at AT TIME ZONE 'America/Costa_Rica')::date AS m, COUNT(*) AS cnt
+                    FROM book_copies
+                    WHERE school_id = ?
+                    GROUP BY 1
+                )
+                SELECT TO_CHAR(months.m, 'MM/YYYY') AS label,
+                       COALESCE(loan_m.cnt, 0) AS loans,
+                       COALESCE(consult_m.cnt, 0) AS consultations,
+                       COALESCE(copy_m.cnt, 0) AS new_copies
+                FROM months
+                LEFT JOIN loan_m ON loan_m.m = months.m
+                LEFT JOIN consult_m ON consult_m.m = months.m
+                LEFT JOIN copy_m ON copy_m.m = months.m
+                ORDER BY months.m ASC
+                """,
+                (rs, rowNum) -> new TrendRow(
+                        rs.getString("label"),
+                        rs.getLong("loans"),
+                        rs.getLong("consultations"),
+                        rs.getLong("new_copies")),
+                rangeStart, rangeEnd, schoolId, schoolId, schoolId);
+    }
+
+    private List<RawLoanRow> fetchRawLoansInMonth(Long schoolId, LocalDate startDate, LocalDate endExclusive) {
+        return jdbcTemplate.query(
+                """
+                SELECT l.loan_code,
+                       TO_CHAR(l.loaned_at AT TIME ZONE 'America/Costa_Rica', 'YYYY-MM-DD') AS loaned_date,
+                       l.due_date,
+                       TO_CHAR(l.returned_at AT TIME ZONE 'America/Costa_Rica', 'YYYY-MM-DD') AS returned_date,
+                       l.status,
                        COALESCE(bc.inscription_number, tr.asset_tag, 'N/A') AS item_code,
+                       COALESCE(bt.title, tr.name, 'Recurso') AS item_title,
                        TRIM(CONCAT_WS(' ', p.first_name, p.first_surname, p.second_surname)) AS patron_name,
+                       p.identification_number AS patron_id,
+                       p.grade_section
+                FROM loans l
+                JOIN patrons p ON p.id = l.patron_id
+                LEFT JOIN book_copies bc ON bc.id = l.copy_id
+                LEFT JOIN bibliographic_titles bt ON bt.id = bc.title_id
+                LEFT JOIN tech_resources tr ON tr.id = l.tech_resource_id
+                WHERE l.school_id = ?
+                  AND (l.loaned_at AT TIME ZONE 'America/Costa_Rica')::date >= ?
+                  AND (l.loaned_at AT TIME ZONE 'America/Costa_Rica')::date < ?
+                ORDER BY l.loaned_at ASC
+                """,
+                (rs, rowNum) -> new RawLoanRow(
+                        rs.getString("loan_code"),
+                        rs.getString("loaned_date"),
+                        rs.getObject("due_date", LocalDate.class),
+                        rs.getString("returned_date"),
+                        rs.getString("status"),
+                        rs.getString("item_code"),
+                        rs.getString("item_title"),
+                        rs.getString("patron_name"),
+                        rs.getString("patron_id"),
+                        rs.getString("grade_section")),
+                schoolId, startDate, endExclusive);
+    }
+
+    private List<OverdueRow> fetchOverdue(Long schoolId) {
+        return jdbcTemplate.query(
+                """
+                SELECT l.loan_code,
+                       COALESCE(bc.inscription_number, tr.asset_tag, 'N/A') AS item_code,
+                       COALESCE(bt.title, tr.name, 'Recurso') AS item_title,
+                       TRIM(CONCAT_WS(' ', p.first_name, p.first_surname, p.second_surname)) AS patron_name,
+                       p.identification_number AS patron_id,
+                       p.grade_section,
+                       p.phone,
+                       p.email,
                        l.due_date,
                        (CURRENT_DATE - l.due_date) AS days_overdue
                 FROM loans l
@@ -165,14 +269,21 @@ public class MonthlyReportService {
                 ORDER BY days_overdue DESC
                 """,
                 (rs, rowNum) -> new OverdueRow(
-                        rs.getString("item_title"),
+                        rs.getString("loan_code"),
                         rs.getString("item_code"),
+                        rs.getString("item_title"),
                         rs.getString("patron_name"),
+                        rs.getString("patron_id"),
+                        rs.getString("grade_section"),
+                        rs.getString("phone"),
+                        rs.getString("email"),
                         rs.getObject("due_date", LocalDate.class),
                         rs.getLong("days_overdue")),
-                school.id());
+                schoolId);
+    }
 
-        List<SimpleRank> topBooks = jdbcTemplate.query(
+    private List<SimpleRank> fetchTopBooks(Long schoolId, LocalDate startDate, LocalDate endExclusive) {
+        return jdbcTemplate.query(
                 """
                 SELECT bt.title, COALESCE(bt.author, '') AS author, COUNT(l.id) AS cnt
                 FROM loans l
@@ -186,9 +297,11 @@ public class MonthlyReportService {
                 LIMIT 10
                 """,
                 (rs, rowNum) -> new SimpleRank(rs.getString("title"), rs.getString("author"), rs.getLong("cnt")),
-                school.id(), startDate, endExclusive);
+                schoolId, startDate, endExclusive);
+    }
 
-        List<SimpleRank> topPatrons = jdbcTemplate.query(
+    private List<SimpleRank> fetchTopPatrons(Long schoolId, LocalDate startDate, LocalDate endExclusive) {
+        return jdbcTemplate.query(
                 """
                 SELECT TRIM(CONCAT_WS(' ', p.first_name, p.first_surname, p.second_surname)) AS full_name,
                        COALESCE(p.grade_section, '') AS section,
@@ -203,13 +316,15 @@ public class MonthlyReportService {
                 LIMIT 10
                 """,
                 (rs, rowNum) -> new SimpleRank(rs.getString("full_name"), rs.getString("section"), rs.getLong("cnt")),
-                school.id(), startDate, endExclusive);
+                schoolId, startDate, endExclusive);
+    }
 
-        Map<String, Long> conditionCounts = new LinkedHashMap<>();
-        conditionCounts.put("EXCELLENT", 0L);
-        conditionCounts.put("GOOD", 0L);
-        conditionCounts.put("FAIR", 0L);
-        conditionCounts.put("POOR", 0L);
+    private Map<String, Long> fetchConditionCounts(Long schoolId) {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        counts.put("EXCELLENT", 0L);
+        counts.put("GOOD", 0L);
+        counts.put("FAIR", 0L);
+        counts.put("POOR", 0L);
 
         jdbcTemplate.query(
                 """
@@ -219,14 +334,44 @@ public class MonthlyReportService {
                 GROUP BY COALESCE(physical_condition, 'GOOD')
                 """,
                 rs -> {
-                    conditionCounts.put(rs.getString("cond"), rs.getLong("cnt"));
+                    counts.put(rs.getString("cond"), rs.getLong("cnt"));
                 },
-                school.id());
+                schoolId);
+        return counts;
+    }
+
+    private List<String> fetchRecipients(Long schoolId) {
+        return jdbcTemplate.queryForList(
+                """
+                SELECT DISTINCT email
+                FROM admin_users
+                WHERE active = TRUE
+                  AND email IS NOT NULL
+                  AND (school_id = ? OR role = 'SUPER_ADMIN')
+                """,
+                String.class,
+                schoolId);
+    }
+
+    private String buildHtml(
+            SchoolInfo school,
+            String monthLabel,
+            long loansInMonth,
+            long newBooksInMonth,
+            long newAudiovisualsInMonth,
+            long damagedInMonth,
+            long lostInMonth,
+            List<TrendRow> trends,
+            List<OverdueRow> overdue,
+            List<SimpleRank> topBooks,
+            List<SimpleRank> topPatrons,
+            Map<String, Long> conditionCounts) {
 
         StringBuilder sb = new StringBuilder();
-        sb.append("<div style='font-family:Arial,sans-serif;max-width:680px;margin:0 auto;color:#1e293b;'>");
+        sb.append("<div style='font-family:Arial,sans-serif;max-width:700px;margin:0 auto;color:#1e293b;'>");
         sb.append("<h2 style='color:#059669;'>📚 Informe Mensual de Biblioteca — ").append(escape(school.name())).append("</h2>");
-        sb.append("<p style='color:#475569;'>Período: <strong>").append(escape(monthLabel)).append("</strong></p>");
+        sb.append("<p style='color:#475569;'>Período: <strong>").append(escape(monthLabel))
+          .append("</strong> · <em>Se adjunta archivo Excel (.xlsx) con el detalle completo.</em></p>");
 
         sb.append("<h3>1. Resumen del Mes</h3><ul>");
         sb.append("<li><strong>Libros prestados en el mes:</strong> ").append(loansInMonth).append("</li>");
@@ -238,14 +383,15 @@ public class MonthlyReportService {
           .append(lostInMonth).append(" perdidos</li>");
         sb.append("</ul>");
 
-        sb.append("<h3>2. Estado Físico de la Biblioteca</h3><ul>");
-        sb.append("<li>Excelente: <strong>").append(conditionCounts.get("EXCELLENT")).append("</strong></li>");
-        sb.append("<li>Bueno: <strong>").append(conditionCounts.get("GOOD")).append("</strong></li>");
-        sb.append("<li>Regular: <strong>").append(conditionCounts.get("FAIR")).append("</strong></li>");
-        sb.append("<li>Malo: <strong>").append(conditionCounts.get("POOR")).append("</strong></li>");
-        sb.append("</ul>");
+        // Gráfica HTML de tendencia (últimos 6 meses)
+        sb.append("<h3>2. Tendencia de los Últimos 6 Meses (Préstamos vs. Consultas en Sala)</h3>");
+        appendTrendChartHtml(sb, trends);
 
-        sb.append("<h3>3. Avisos de Morosidad (").append(overdue.size()).append(")</h3>");
+        // Gráfica HTML de estado físico
+        sb.append("<h3>3. Estado Físico de la Biblioteca</h3>");
+        appendConditionChartHtml(sb, conditionCounts);
+
+        sb.append("<h3>4. Avisos de Morosidad (").append(overdue.size()).append(")</h3>");
         if (overdue.isEmpty()) {
             sb.append("<p style='color:#059669;'>✅ No hay préstamos vencidos al corte de hoy.</p>");
         } else {
@@ -259,13 +405,75 @@ public class MonthlyReportService {
             sb.append("</ul>");
         }
 
-        appendRankSection(sb, "4. Top 10 Libros Más Solicitados", topBooks, "Sin préstamos registrados en el mes.");
-        appendRankSection(sb, "5. Top 10 Lectores Más Activos", topPatrons, "Sin préstamos registrados en el mes.");
+        appendRankSection(sb, "5. Top 10 Libros Más Solicitados", topBooks, "Sin préstamos registrados en el mes.");
+        appendRankSection(sb, "6. Top 10 Lectores Más Activos", topPatrons, "Sin préstamos registrados en el mes.");
 
         sb.append("<hr style='border:none;border-top:1px solid #cbd5e1;margin:24px 0;'/>");
         sb.append("<p style='font-size:12px;color:#64748b;'>Enviado automáticamente por BiblioMesh.</p>");
         sb.append("</div>");
         return sb.toString();
+    }
+
+    private void appendTrendChartHtml(StringBuilder sb, List<TrendRow> trends) {
+        long maxVal = 1;
+        for (TrendRow t : trends) {
+            maxVal = Math.max(maxVal, Math.max(t.loans(), t.consultations()));
+        }
+        sb.append("<p style='font-size:12px;color:#475569;margin:4px 0 10px 0;'>")
+          .append("<span style='display:inline-block;width:10px;height:10px;background:#059669;margin-right:4px;'></span>Préstamos &nbsp;&nbsp;")
+          .append("<span style='display:inline-block;width:10px;height:10px;background:#0284c7;margin-right:4px;'></span>Consultas en sala")
+          .append("</p>");
+
+        sb.append("<table role='presentation' width='100%' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:12px;'>");
+        for (TrendRow t : trends) {
+            int loanPct = (int) Math.round((t.loans() * 100.0) / maxVal);
+            int consultPct = (int) Math.round((t.consultations() * 100.0) / maxVal);
+            sb.append("<tr>")
+              .append("<td width='72' style='font-weight:bold;color:#334155;vertical-align:middle;'>")
+              .append(escape(t.monthLabel())).append("</td>")
+              .append("<td style='padding:4px 0;'>")
+              .append(barHtml(loanPct, "#059669", t.loans() + " prést."))
+              .append("<div style='height:4px;'></div>")
+              .append(barHtml(consultPct, "#0284c7", t.consultations() + " sala"))
+              .append("</td></tr>");
+        }
+        sb.append("</table>");
+    }
+
+    private void appendConditionChartHtml(StringBuilder sb, Map<String, Long> counts) {
+        long total = counts.values().stream().mapToLong(v -> v.longValue()).sum();
+        long denom = Math.max(1, total);
+
+        String[][] items = {
+            {"Excelente", "EXCELLENT", "#059669"},
+            {"Bueno", "GOOD", "#0284c7"},
+            {"Regular", "FAIR", "#d97706"},
+            {"Malo", "POOR", "#dc2626"}
+        };
+
+        sb.append("<table role='presentation' width='100%' cellpadding='4' cellspacing='0' style='border-collapse:collapse;font-size:12px;'>");
+        for (String[] item : items) {
+            long count = counts.getOrDefault(item[1], 0L);
+            int pct = (int) Math.round((count * 100.0) / denom);
+            sb.append("<tr>")
+              .append("<td width='80' style='font-weight:bold;color:#334155;'>").append(item[0]).append("</td>")
+              .append("<td>").append(barHtml(pct, item[2], count + " (" + pct + "%)")).append("</td>")
+              .append("</tr>");
+        }
+        sb.append("</table>");
+    }
+
+    private String barHtml(int pct, String color, String label) {
+        int safeWidth = pct > 0 ? Math.max(4, pct) : 0;
+        return "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='border-collapse:collapse;'>"
+                + "<tr>"
+                + "<td style='background:#f1f5f9;border-radius:4px;padding:0;' width='75%'>"
+                + "<div style='width:" + safeWidth + "%;background:" + color + ";height:14px;border-radius:4px;'></div>"
+                + "</td>"
+                + "<td style='padding-left:8px;color:#334155;font-size:11px;white-space:nowrap;' width='25%'>"
+                + escape(label)
+                + "</td>"
+                + "</tr></table>";
     }
 
     private void appendRankSection(StringBuilder sb, String title, List<SimpleRank> items, String emptyMsg) {
@@ -290,14 +498,21 @@ public class MonthlyReportService {
         return val != null ? val : 0L;
     }
 
-    private void sendHtmlEmail(JavaMailSender mailSender, List<String> recipients, String subject, String html) {
+    private void sendHtmlEmailWithAttachment(
+            JavaMailSender mailSender,
+            List<String> recipients,
+            String subject,
+            String html,
+            String attachmentName,
+            byte[] excelBytes) {
         try {
             MimeMessage msg = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(msg, "UTF-8");
+            MimeMessageHelper helper = new MimeMessageHelper(msg, true, "UTF-8");
             helper.setFrom(fromAddress);
             helper.setTo(recipients.toArray(String[]::new));
             helper.setSubject(subject);
             helper.setText(html, true);
+            helper.addAttachment(attachmentName, new ByteArrayResource(excelBytes), XLSX_MIME);
             mailSender.send(msg);
         } catch (MessagingException e) {
             throw new IllegalStateException("Error enviando informe mensual por correo", e);
