@@ -41,7 +41,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ## 3. Architectural Standards
 
-- **Backend (`backend/`):** Modular Monolith built with **Java 25 + Spring Boot + Spring Modulith**. Modules (`catalog`, `patrons`, `circulation`, `opac`, `interlibrary`) communicate via clean internal APIs and application events, verified by Spring Modulith architectural tests.
+- **Backend (`backend/`):** Modular Monolith built with **Java 25 + Spring Boot + Spring Modulith**. Modules (`auth`, `schools`, `catalog`, `patrons`, `circulation`, `opac`, `reports`, `support`, `interlibrary`) communicate via clean internal APIs and application events, verified by Spring Modulith architectural tests.
 - **Database:** **Neon Serverless PostgreSQL** with schema changes managed strictly via **Flyway** migrations (`V*__*.sql`).
 - **Frontend (`frontend/`):** **Next.js (TypeScript + Tailwind CSS)** with responsive barcode scanning (USB HID + mobile camera).
 
@@ -51,5 +51,5 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 Before merging into `main`:
 - **Trivy Vulnerability Scanner** *(Required)* must pass with no blocking `CRITICAL` or `HIGH` vulnerabilities.
-- **CodeQL Analysis** must pass without new security alerts.
+- **Automated security scanning** must pass without new blocking Trivy alerts.
 - **Secret Hygiene:** Never commit credentials, `.env` files, or API keys.

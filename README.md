@@ -13,7 +13,7 @@ Each school can manage its own library catalog and circulation while keeping stu
 
 ```mermaid
 flowchart LR
-    Staff([Librarian / Scanner]) -->|HTTPS| UI[Next.js Web & PWA<br/>Themes · OPAC · Admin]
+    Staff([Librarian / Scanner]) -->|HTTPS| UI[Next.js Web<br/>Themes · OPAC · Admin]
     Student([Students / Public]) -->|HTTPS| UI
     Cron([GitHub Actions Cron<br/>1st of Month]) -->|X-Cron-Secret| API
     UI -->|REST API| API[BiblioMesh Backend<br/>Spring Boot + Spring Modulith]
@@ -32,8 +32,9 @@ flowchart LR
 | **`catalog`** | Bibliographic titles (multi-source ISBN-10/13 auto-fill, cover preview, inline editing), physical copies (Dewey, Cutter, inscription #, physical condition & availability), audiovisual & didactic resource CRUD, tech equipment, and spine/barcode label queues | ✅ Implemented |
 | **`patrons`** | Students, teachers, and staff profiles (grade/section, active status, borrowing limits) | ✅ Implemented |
 | **`circulation`** | External loans, barcode-driven returns, in-room consultations with recent history & undo, and dashboard stats | ✅ Implemented |
-| **`reports`** | Read-only admin analytics via SQL aggregations (loan charts, Top 10 books & patrons, overdue CSV/clipboard alerts) plus automated monthly HTML email digests with 6-month trend charts and 5-sheet `.xlsx` raw-data attachments | ✅ Implemented |
+| **`reports`** | Read-only admin analytics via SQL aggregations (loan charts, Top 10 books & patrons, overdue CSV/clipboard alerts) plus automated monthly HTML email digests with 6-month trend charts and 7-sheet `.xlsx` raw-data attachments | ✅ Implemented |
 | **`support`** | Public support & bug reporting modal connected to GitHub Issues API (honeypot + IP rate limiting + direct GitHub fallback) | ✅ Implemented |
+| **`opac`** | Public, read-only catalog search and school-filtered availability | ✅ Implemented |
 | **`interlibrary`** | Federated availability search and library-to-library loan custody workflow | 🚧 Planned |
 
 ---
@@ -53,11 +54,11 @@ flowchart LR
 
 ## 🛠️ Tech Stack
 
-- **Backend:** Java 25, Spring Boot, Spring Modulith, Spring Data JPA, Spring Mail, FastExcel, Flyway (`V1`–`V7`), Spring Security (JWT)
+- **Backend:** Java 25, Spring Boot, Spring Modulith, Spring Data JPA, Spring Mail, FastExcel, Flyway (`V1`–`V7`), Custom HMAC-SHA256 JWT
 - **Frontend:** Next.js (React + TypeScript), Tailwind CSS
 - **Database:** Neon Serverless PostgreSQL (`unaccent` extension enabled)
 - **Hosting ($0/mo):** Google Cloud Run (Backend) + Cloudflare Workers / Vercel (Frontend)
-- **CI/CD & DevSecOps:** GitHub Actions (CI, Cloud Run deploy, Monthly Report Cron), Trivy, CodeQL, Dependabot, GitHub Rulesets
+- **CI/CD & DevSecOps:** GitHub Actions (CI, Cloud Run deploy, Monthly Report Cron), Trivy, CodeQL & Dependabot (GitHub Default Setup), GitHub Rulesets
 
 ---
 
@@ -73,6 +74,8 @@ flowchart LR
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | Cloud Run | Dedicated Gmail address and 16-char App Password for SMTP delivery |
 | `REPORTS_CRON_SECRET` | Cloud Run + Actions | Shared secret sent via `X-Cron-Secret` to authorize monthly digest dispatch |
 | `BACKEND_URL` | GitHub Actions | Public Cloud Run base URL used by `monthly-report.yml` |
+| `BIBLIOMESH_CORS_ALLOWED_ORIGINS` | Cloud Run | Comma-separated frontend origins allowed by CORS (default: `http://localhost:3000`) |
+| `NEXT_PUBLIC_API_URL` | Frontend build | Public backend URL used by the Next.js client (default: `http://localhost:8080`) |
 
 ---
 
@@ -82,7 +85,7 @@ flowchart LR
 bibliomesh/
 ├── .github/
 │   ├── pull_request_template.md
-│   └── workflows/               # CI/CD, Cloud Run deploy, monthly report cron, Trivy & CodeQL scans
+│   └── workflows/               # CI/CD, Cloud Run deploy, monthly report cron, and Trivy scans
 ├── backend/                     # Spring Boot + Spring Modulith API
 ├── frontend/                    # Next.js admin panel + public OPAC
 ├── docs/
@@ -96,7 +99,7 @@ bibliomesh/
 
 ## 🗺️ Roadmap
 
-- [x] Repository bootstrap, GPLv3 license, and DevSecOps guardrails (Rulesets, Trivy, CodeQL)
+- [x] Repository bootstrap, GPLv3 license, and DevSecOps guardrails (Rulesets and Trivy)
 - [x] Architecture Decision Records (`ADR-001`–`ADR-008`)
 - [x] PostgreSQL schema design (Flyway `V1`–`V7`, including `unaccent`) & Spring Modulith modules
 - [x] Multi-source ISBN auto-cataloging (Google Books + Open Library + Crossref) & cover preview

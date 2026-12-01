@@ -20,6 +20,8 @@ We adopt **logical multi-tenancy** inside a single shared PostgreSQL database an
 2. **Authentication & Authorization:**
    - Stateless JWT authentication (`com.bibliomesh.auth`) issues tokens containing the user's role (`SUPER_ADMIN` or school-level admin/librarian) and assigned `schoolId`.
    - Service-layer guards (`AuthPrincipal.canManageSchool(...)`) enforce that school admins can only create, update, or circulate resources belonging to their assigned school, while `SUPER_ADMIN` retains cross-school administrative access.
+   - Bibliographic titles (`bibliographic_titles`) are scoped by `school_id` (`V8`), allowing each school's librarians to edit their own titles, covers, and MEP reading flags without affecting other schools.
+   - Every bearer token is checked against the active database account and the account's current role and school assignment.
    - Public OPAC endpoints remain unauthenticated and read-only, optionally filtered by `school` code.
 
 ## Consequences

@@ -53,6 +53,7 @@ public class CatalogService {
         Long targetSchoolId = resolveTargetSchoolId(principal);
 
         BibliographicTitle title = new BibliographicTitle();
+        title.setSchoolId(targetSchoolId);
         String normalizedIsbn = isbnLookupService.normalizeIsbn(req.isbn());
         title.setIsbn(normalizedIsbn.isEmpty() ? null : normalizedIsbn);
         title.setTitle(req.title().trim());
@@ -71,7 +72,7 @@ public class CatalogService {
         title.setGeneralNote(trimOrNull(req.generalNote()));
         title.setCoverUrl(trimOrNull(req.coverUrl()));
         title.setMarcExtras(req.marcExtras());
-
+                
         BibliographicTitle savedTitle = titleRepository.save(title);
         BookCopy firstCopy = createCopyEntity(
                 savedTitle, req.inscriptionNumber(), req.shelfLocation(), targetSchoolId);
@@ -91,6 +92,16 @@ public class CatalogService {
         Long targetSchoolId = resolveTargetSchoolId(principal);
         BibliographicTitle title = titleRepository.findById(titleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Title not found: " + titleId));
+
+        if (principal != null && !principal.isSuperAdmin() && !principal.canManageSchool(title.getSchoolId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "No tienes permisos para agregar ejemplares a un título de otra biblioteca");
+        }
+        if (targetSchoolId == null) {
+            targetSchoolId = title.getSchoolId();
+        }
+
         String inscription = req != null ? req.inscriptionNumber() : null;
         String shelf = req != null ? req.shelfLocation() : null;
         BookCopy saved = createCopyEntity(title, inscription, shelf, targetSchoolId);
@@ -341,14 +352,13 @@ public class CatalogService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Title not found: " + titleId));
 
-        if (principal != null && !principal.isSuperAdmin()) {
-            boolean ownsAnyCopy = copyRepository.findByTitleIdOrderByIdAsc(titleId).stream()
-                    .anyMatch(c -> principal.canManageSchool(c.getSchoolId()));
-            if (!ownsAnyCopy) {
-                throw new ResponseStatusException(
-                        HttpStatus.FORBIDDEN,
-                        "No tienes permisos para editar este título (no pertenece a tu biblioteca)");
-            }
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere autenticación");
+        }
+        if (!principal.isSuperAdmin() && !principal.canManageSchool(entity.getSchoolId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "No tienes permisos para editar títulos de otra biblioteca");
         }
 
         entity.setTitle(req.title().trim());
