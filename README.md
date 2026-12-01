@@ -3,21 +3,22 @@
 [![Security & Vulnerability Scan](https://github.com/gbolanoscruz/bibliomesh/actions/workflows/security-scan.yml/badge.svg)](https://github.com/gbolanoscruz/bibliomesh/actions/workflows/security-scan.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Open-source, **federated school library management system** featuring barcode & camera ISBN lookup, Dewey/Cutter cataloging, circulation tracking, a public OPAC, and peer-to-peer **interlibrary loans (ILL)**. Built as a **Modular Monolith** with **Spring Boot (Spring Modulith)**, **Next.js**, and **Neon Serverless PostgreSQL** on a **$0/month cloud architecture**.
+Open-source, **federated school library management system** featuring multi-source ISBN lookup, Dewey/Cutter cataloging, physical copy condition tracking, circulation & in-room consultation tracking, an accent-insensitive public OPAC, and peer-to-peer **interlibrary loans (ILL)**. Built as a **Modular Monolith** with **Spring Boot (Spring Modulith)**, **Next.js**, and **Neon Serverless PostgreSQL** on a **$0/month cloud architecture**.
 
 ---
 
 ## 🏛️ Architecture
 
-Each school deploys its own isolated BiblioMesh instance and PostgreSQL database, keeping student data 100% private. Partner libraries can optionally federate over a signed REST contract to search availability and coordinate interlibrary loans.
+Each school can manage its own library catalog and circulation while keeping student data private. Partner libraries can optionally federate over a signed REST contract to search availability and coordinate interlibrary loans.
 
 ```mermaid
 flowchart LR
-    Staff([Librarian / Scanner]) -->|HTTPS| UI[Next.js Web & PWA<br/>Barcode + Camera ISBN]
+    Staff([Librarian / Scanner]) -->|HTTPS| UI[Next.js Web & PWA<br/>Themes · OPAC · Admin]
     Student([Students / Public]) -->|HTTPS| UI
     UI -->|REST API| API[BiblioMesh Backend<br/>Spring Boot + Spring Modulith]
-    API -->|ISBN Lookup| Ext[Google Books API<br/>+ Open Library Fallback]
-    API -->|JDBC / Flyway| DB[(Neon PostgreSQL<br/>Isolated per School)]
+    API -->|ISBN Lookup| Ext[Google Books · Open Library<br/>+ Crossref Fallback]
+    API -->|Support Issues| GH[GitHub Issues API]
+    API -->|JDBC / Flyway| DB[(Neon PostgreSQL<br/>with unaccent)]
     API <-->|Federated ILL API<br/>No Student PII| Peer[Partner School<br/>BiblioMesh Node]
 ```
 
@@ -25,21 +26,45 @@ flowchart LR
 
 | Module | Responsibility | Status |
 | :--- | :--- | :---: |
-| **`catalog`** | Bibliographic titles (ISBN auto-fill), physical copies (Dewey, Cutter, inscription #), tech equipment, and spine/barcode label queues | 🚧 Planned |
-| **`patrons`** | Students, teachers, and staff profiles (grade/section, borrowing limits) | 🚧 Planned |
-| **`circulation`** | External loans, barcode-driven returns, in-room consultations, and overdue tracking | 🚧 Planned |
-| **`opac`** | Public read-only catalog search, real-time availability, and digital PDF library links | 🚧 Planned |
+| **`auth`** | JWT authentication, role-based access (`SUPER_ADMIN` / school admins), and school-scoped permissions | ✅ Implemented |
+| **`catalog`** | Bibliographic titles (multi-source ISBN-10/13 auto-fill, cover preview, inline editing), physical copies (Dewey, Cutter, inscription #, physical condition & availability), audiovisual resources, tech equipment, and spine/barcode label queues | ✅ Implemented |
+| **`patrons`** | Students, teachers, and staff profiles (grade/section, active status, borrowing limits) | ✅ Implemented |
+| **`circulation`** | External loans, barcode-driven returns, in-room consultations with recent history & undo, and dashboard stats | ✅ Implemented |
+| **`support`** | Public support & bug reporting modal connected to GitHub Issues API (honeypot + IP rate limiting + direct GitHub fallback) | ✅ Implemented |
 | **`interlibrary`** | Federated availability search and library-to-library loan custody workflow | 🚧 Planned |
+
+---
+
+## ✨ Key Features
+
+- **Public OPAC & Smart Search:** Read-only public catalog by school with accent-insensitive PostgreSQL `unaccent` search, debounced live filtering, highlighted search matches, and MEP filters (*Lectura Recreativa*, *Lectura Recomendada*, *Solo disponibles*).
+- **Multi-Source ISBN Auto-Cataloging:** Automatic ISBN-10 ↔ ISBN-13 conversion cascading through Local Catalog → Google Books → Open Library (Books & Search APIs) → Crossref, with live cover URL preview.
+- **Granular Copy Management:** Edit bibliographic metadata (`EditTitleModal`) and track individual copy status (`AVAILABLE`, `LOANED`, `DAMAGED`, `LOST`, `WITHDRAWN`), physical condition (`EXCELLENT`, `GOOD`, `FAIR`, `POOR`), and inventory verification (`EditCopyModal`).
+- **Circulation & In-Room Consultations:** Scanner-friendly checkout/return workflow plus fast in-room consultation logging with recent history and one-click undo.
+- **Customizable UI Themes:** Persistent cookie-based theme selector (`Dark`, `Light`, `Blue`, `Pink`) for both readers and staff.
+- **Frictionless Support Reporting:** Built-in support modal that opens labeled GitHub Issues without requiring users to have a GitHub account.
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Backend:** Java 25, Spring Boot, Spring Modulith, Spring Data JPA, Flyway, Spring Security
-- **Frontend:** Next.js (React + TypeScript), Tailwind CSS, Browser Barcode/Camera Scanner
-- **Database:** Neon Serverless PostgreSQL
-- **Hosting ($0/mo):** Google Cloud Run (Backend) + Vercel / Cloudflare (Frontend)
+- **Backend:** Java 25, Spring Boot, Spring Modulith, Spring Data JPA, Flyway (`V1`–`V6`), Spring Security (JWT)
+- **Frontend:** Next.js (React + TypeScript), Tailwind CSS
+- **Database:** Neon Serverless PostgreSQL (`unaccent` extension enabled)
+- **Hosting ($0/mo):** Google Cloud Run (Backend) + Cloudflare Workers / Vercel (Frontend)
 - **CI/CD & DevSecOps:** GitHub Actions, Trivy, CodeQL, Dependabot, GitHub Rulesets
+
+---
+
+## ⚙️ Environment Variables (Backend / Cloud Run)
+
+| Variable | Description |
+| :--- | :--- |
+| `DB_URL` / `DB_USER` / `DB_PASSWORD` | Neon PostgreSQL JDBC connection credentials |
+| `JWT_SECRET` | Secret key (32+ chars) used to sign admin JWT sessions |
+| `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` | Initial `SUPER_ADMIN` bootstrap credentials |
+| `APP_GITHUB_TOKEN` | Fine-grained GitHub PAT (`Issues: Read and write` on this repo) for the support modal |
+| `APP_GITHUB_REPO` | Target repository for support issues (default: `gbolanoscruz/bibliomesh`) |
 
 ---
 
@@ -49,7 +74,7 @@ flowchart LR
 bibliomesh/
 ├── .github/
 │   ├── pull_request_template.md
-│   └── workflows/               # CI/CD and Trivy security scans
+│   └── workflows/               # CI/CD, Cloud Run deploy, Trivy & CodeQL scans
 ├── backend/                     # Spring Boot + Spring Modulith API
 ├── frontend/                    # Next.js admin panel + public OPAC
 ├── docs/
@@ -65,9 +90,9 @@ bibliomesh/
 
 - [x] Repository bootstrap, GPLv3 license, and DevSecOps guardrails (Rulesets, Trivy, CodeQL)
 - [x] Architecture Decision Records (Spring Modulith & Federated ILL)
-- [ ] PostgreSQL schema design (Flyway `V1`) & Spring Modulith skeleton
-- [ ] ISBN auto-cataloging (Google Books + Open Library fallback)
-- [ ] Next.js Admin Panel + USB/Camera barcode scanner + Public OPAC
+- [x] PostgreSQL schema design (Flyway `V1`–`V6`, including `unaccent`) & Spring Modulith modules
+- [x] Multi-source ISBN auto-cataloging (Google Books + Open Library + Crossref) & cover preview
+- [x] Next.js Admin Panel + Public OPAC + Theme selector + Copy condition tracking + GitHub Issues support modal
 - [ ] Federated interlibrary loan module (`interlibrary`)
 
 ---
@@ -78,3 +103,7 @@ bibliomesh/
 - [Security Policy](SECURITY.md)
 - [ADR-001: Modular Monolith Architecture with Spring Boot & Spring Modulith](docs/adr/001-modular-monolith-spring-modulith.md)
 - [ADR-002: Federated Peer-to-Peer Interlibrary Lending (ILL)](docs/adr/002-federated-interlibrary-architecture.md)
+- [ADR-003: Logical Multi-Tenancy and School-Scoped JWT RBAC](docs/adr/003-logical-multitenancy-and-jwt-rbac.md)
+- [ADR-004: Accent-Insensitive Catalog Search via PostgreSQL `unaccent`](docs/adr/004-postgres-unaccent-search.md)
+- [ADR-005: Public Support Reporting via Backend GitHub Issues Proxy](docs/adr/005-public-support-github-issues-proxy.md)
+- [ADR-006: Multi-Source ISBN Lookup Cascade with ISBN-10/13 Normalization](docs/adr/006-multi-source-isbn-cascade.md)
