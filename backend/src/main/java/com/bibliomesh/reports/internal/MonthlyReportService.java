@@ -4,6 +4,8 @@ import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.OverdueRow;
 import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.RawLoanRow;
 import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.SimpleRank;
 import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.TrendRow;
+import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.CatalogAudiovisualRow;
+import com.bibliomesh.reports.internal.MonthlyReportExcelBuilder.CatalogBookRow;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDate;
@@ -150,10 +152,14 @@ public class MonthlyReportService {
         String html = buildHtml(
                 school, monthLabel, loansInMonth, newBooksInMonth, newAudiovisualsInMonth,
                 damagedInMonth, lostInMonth, trends, overdue, topBooks, topPatrons, conditionCounts);
+        
+        List<CatalogBookRow> catalogBooks = fetchCatalogBooks(school.id());
+        List<CatalogAudiovisualRow> catalogAudiovisuals = fetchCatalogAudiovisuals(school.id());
 
         byte[] excelBytes = MonthlyReportExcelBuilder.buildWorkbook(
                 school.name(), monthLabel, trends, rawLoans, overdue, topBooks, topPatrons,
-                conditionCounts, newBooksInMonth, newAudiovisualsInMonth, damagedInMonth, lostInMonth);
+                conditionCounts, newBooksInMonth, newAudiovisualsInMonth, damagedInMonth, lostInMonth,
+                catalogBooks, catalogAudiovisuals);
 
         String subject = "📚 BiblioMesh · Informe Mensual (" + monthLabel + ") — " + school.name();
         String fileName = "informe-bibliomesh-" + school.code().toLowerCase(Locale.ROOT)
@@ -522,5 +528,88 @@ public class MonthlyReportService {
     private static String escape(String s) {
         if (s == null) return "";
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private List<CatalogBookRow> fetchCatalogBooks(Long schoolId) {
+        return jdbcTemplate.query(
+                """
+                SELECT bc.inscription_number,
+                       bc.barcode,
+                       bt.isbn,
+                       bt.title,
+                       bt.subtitle,
+                       bt.author,
+                       bt.publisher,
+                       bt.publication_year,
+                       bt.collection_prefix,
+                       bt.dewey_code,
+                       bt.cutter_code,
+                       bt.is_recreational,
+                       bt.is_recommended,
+                       bc.status,
+                       bc.physical_condition,
+                       bc.in_library,
+                       bc.shelf_location,
+                       bc.acquisition_source,
+                       bc.observations,
+                       TO_CHAR(bc.created_at AT TIME ZONE 'America/Costa_Rica', 'YYYY-MM-DD') AS created_date
+                FROM book_copies bc
+                JOIN bibliographic_titles bt ON bt.id = bc.title_id
+                WHERE bc.school_id = ?
+                ORDER BY bc.inscription_number ASC
+                """,
+                (rs, rowNum) -> new CatalogBookRow(
+                        rs.getString("inscription_number"),
+                        rs.getString("barcode"),
+                        rs.getString("isbn"),
+                        rs.getString("title"),
+                        rs.getString("subtitle"),
+                        rs.getString("author"),
+                        rs.getString("publisher"),
+                        rs.getString("publication_year"),
+                        rs.getString("collection_prefix"),
+                        rs.getString("dewey_code"),
+                        rs.getString("cutter_code"),
+                        rs.getBoolean("is_recreational"),
+                        rs.getBoolean("is_recommended"),
+                        rs.getString("status"),
+                        rs.getString("physical_condition"),
+                        rs.getBoolean("in_library"),
+                        rs.getString("shelf_location"),
+                        rs.getString("acquisition_source"),
+                        rs.getString("observations"),
+                        rs.getString("created_date")),
+                schoolId);
+    }
+
+    private List<CatalogAudiovisualRow> fetchCatalogAudiovisuals(Long schoolId) {
+        return jdbcTemplate.query(
+                """
+                SELECT inscription_number,
+                       item_type,
+                       description,
+                       author,
+                       publisher,
+                       country,
+                       publication_year,
+                       status,
+                       observations,
+                       TO_CHAR(created_at AT TIME ZONE 'America/Costa_Rica', 'YYYY-MM-DD') AS created_date
+                FROM audiovisual_resources
+                WHERE school_id = ?
+                ORDER BY inscription_number ASC
+                """,
+                (rs, rowNum) -> new CatalogAudiovisualRow(
+                        rs.getString("inscription_number"),
+                        rs.getString("item_type"),
+                        rs.getString("description"),
+                        rs.getString("author"),
+                        rs.getString("publisher"),
+                        rs.getString("country"),
+                        rs.getString("publication_year"),
+                        rs.getString("status"),
+                        rs.getString("observations"),
+                        rs.getString("created_date")),
+                schoolId);
     }
 }

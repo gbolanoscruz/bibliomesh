@@ -42,6 +42,42 @@ final class MonthlyReportExcelBuilder {
 
     record SimpleRank(String label, String detail, long count) {}
 
+    record CatalogBookRow(
+            String inscriptionNumber,
+            String barcode,
+            String isbn,
+            String title,
+            String subtitle,
+            String author,
+            String publisher,
+            String publicationYear,
+            String collectionPrefix,
+            String deweyCode,
+            String cutterCode,
+            boolean recreational,
+            boolean recommended,
+            String status,
+            String physicalCondition,
+            boolean inLibrary,
+            String shelfLocation,
+            String acquisitionSource,
+            String observations,
+            String createdDate
+    ) {}
+
+    record CatalogAudiovisualRow(
+            String inscriptionNumber,
+            String itemType,
+            String description,
+            String author,
+            String publisher,
+            String country,
+            String publicationYear,
+            String status,
+            String observations,
+            String createdDate
+    ) {}
+
     static byte[] buildWorkbook(
             String schoolName,
             String monthLabel,
@@ -54,7 +90,9 @@ final class MonthlyReportExcelBuilder {
             long newBooks,
             long newAudiovisuals,
             long damaged,
-            long lost) {
+            long lost,
+            List<CatalogBookRow> catalogBooks,
+            List<CatalogAudiovisualRow> catalogAudiovisuals) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (Workbook wb = new Workbook(out, "BiblioMesh", "1.0")) {
             writeTrendsSheet(wb, schoolName, monthLabel, trends);
@@ -62,6 +100,8 @@ final class MonthlyReportExcelBuilder {
             writeOverdueSheet(wb, overdue);
             writeTop10Sheet(wb, topBooks, topPatrons);
             writeCatalogStatusSheet(wb, conditionCounts, newBooks, newAudiovisuals, damaged, lost);
+            writeCatalogBooksSheet(wb, catalogBooks);
+            writeCatalogAudiovisualSheet(wb, catalogAudiovisuals);
         } catch (IOException e) {
             throw new IllegalStateException("Error generando archivo Excel del informe mensual", e);
         }
@@ -222,6 +262,97 @@ final class MonthlyReportExcelBuilder {
 
         ws.width(0, 44);
         ws.width(1, 16);
+    }
+
+    private static void writeCatalogBooksSheet(Workbook wb, List<CatalogBookRow> books) {
+        Worksheet ws = wb.newWorksheet("Catalogo Libros");
+        String[] headers = {
+            "Inscripción", "Código Barras", "ISBN", "Título", "Subtítulo", "Autor",
+            "Editorial", "Año", "Prefijo", "Dewey", "Cutter", "Recreativa",
+            "Recomendada", "Estado", "Condición Física", "En Biblioteca",
+            "Ubicación", "Origen Adquisición", "Observaciones", "Fecha Registro"
+        };
+        writeHeaderRow(ws, 0, headers);
+
+        int row = 1;
+        for (CatalogBookRow b : books) {
+            ws.value(row, 0, safe(b.inscriptionNumber()));
+            ws.value(row, 1, safe(b.barcode()));
+            ws.value(row, 2, safe(b.isbn()));
+            ws.value(row, 3, safe(b.title()));
+            ws.value(row, 4, safe(b.subtitle()));
+            ws.value(row, 5, safe(b.author()));
+            ws.value(row, 6, safe(b.publisher()));
+            ws.value(row, 7, safe(b.publicationYear()));
+            ws.value(row, 8, safe(b.collectionPrefix()));
+            ws.value(row, 9, safe(b.deweyCode()));
+            ws.value(row, 10, safe(b.cutterCode()));
+            ws.value(row, 11, b.recreational() ? "Sí" : "No");
+            ws.value(row, 12, b.recommended() ? "Sí" : "No");
+            ws.value(row, 13, safe(b.status()));
+            ws.value(row, 14, safe(b.physicalCondition()));
+            ws.value(row, 15, b.inLibrary() ? "Sí" : "No");
+            ws.value(row, 16, safe(b.shelfLocation()));
+            ws.value(row, 17, safe(b.acquisitionSource()));
+            ws.value(row, 18, safe(b.observations()));
+            ws.value(row, 19, safe(b.createdDate()));
+            row++;
+        }
+        ws.width(0, 14);
+        ws.width(1, 16);
+        ws.width(2, 16);
+        ws.width(3, 38);
+        ws.width(4, 24);
+        ws.width(5, 26);
+        ws.width(6, 22);
+        ws.width(7, 10);
+        ws.width(8, 10);
+        ws.width(9, 12);
+        ws.width(10, 12);
+        ws.width(11, 12);
+        ws.width(12, 13);
+        ws.width(13, 14);
+        ws.width(14, 16);
+        ws.width(15, 13);
+        ws.width(16, 18);
+        ws.width(17, 20);
+        ws.width(18, 30);
+        ws.width(19, 15);
+    }
+
+    private static void writeCatalogAudiovisualSheet(
+            Workbook wb, List<CatalogAudiovisualRow> items) {
+        Worksheet ws = wb.newWorksheet("Catalogo Audiovisual");
+        String[] headers = {
+            "Inscripción", "Tipo", "Descripción", "Autor", "Editorial",
+            "País", "Año", "Estado", "Observaciones", "Fecha Registro"
+        };
+        writeHeaderRow(ws, 0, headers);
+
+        int row = 1;
+        for (CatalogAudiovisualRow a : items) {
+            ws.value(row, 0, safe(a.inscriptionNumber()));
+            ws.value(row, 1, safe(a.itemType()));
+            ws.value(row, 2, safe(a.description()));
+            ws.value(row, 3, safe(a.author()));
+            ws.value(row, 4, safe(a.publisher()));
+            ws.value(row, 5, safe(a.country()));
+            ws.value(row, 6, safe(a.publicationYear()));
+            ws.value(row, 7, safe(a.status()));
+            ws.value(row, 8, safe(a.observations()));
+            ws.value(row, 9, safe(a.createdDate()));
+            row++;
+        }
+        ws.width(0, 14);
+        ws.width(1, 18);
+        ws.width(2, 42);
+        ws.width(3, 24);
+        ws.width(4, 22);
+        ws.width(5, 16);
+        ws.width(6, 10);
+        ws.width(7, 14);
+        ws.width(8, 30);
+        ws.width(9, 15);
     }
 
     private static void writeHeaderRow(Worksheet ws, int rowIndex, String[] headers) {
