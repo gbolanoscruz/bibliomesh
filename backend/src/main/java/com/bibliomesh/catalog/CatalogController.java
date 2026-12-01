@@ -14,6 +14,8 @@ import com.bibliomesh.catalog.CatalogDtos.UpdateSettingsRequest;
 import com.bibliomesh.catalog.internal.CatalogService;
 import com.bibliomesh.catalog.internal.IsbnLookupService;
 import com.bibliomesh.catalog.CatalogDtos.UpdateTitleRequest;
+import com.bibliomesh.catalog.CatalogDtos.AudiovisualResponse;
+import com.bibliomesh.catalog.CatalogDtos.SaveAudiovisualRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -122,6 +124,24 @@ public class CatalogController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "24") int size) {
         return catalogService.searchAudiovisuals(query, school, page, size);
+    }
+
+    @PostMapping("/audiovisuals")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AudiovisualResponse createAudiovisual(
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @Valid @RequestBody SaveAudiovisualRequest request) {
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return catalogService.createAudiovisual(request, principal);
+    }
+
+    @PutMapping("/audiovisuals/{id}")
+    public AudiovisualResponse updateAudiovisual(
+            @PathVariable Long id,
+            @RequestHeader(name = "Authorization", required = false) String authorization,
+            @Valid @RequestBody SaveAudiovisualRequest request) {
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        return catalogService.updateAudiovisual(id, request, principal);
     }
 
     @GetMapping("/titles")

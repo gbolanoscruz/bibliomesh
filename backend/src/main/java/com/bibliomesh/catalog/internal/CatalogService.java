@@ -364,4 +364,100 @@ public class CatalogService {
         titleRepository.save(entity);
         return getTitle(titleId);
     }
+
+    @Transactional
+    public CatalogDtos.AudiovisualResponse createAudiovisual(
+            CatalogDtos.SaveAudiovisualRequest req,
+            com.bibliomesh.auth.AuthPrincipal principal) {
+        Long schoolId = resolveAudiovisualSchoolId(req.schoolCode(), principal);
+        String inscription = req.inscriptionNumber().trim();
+
+        if (audiovisualRepository.existsByInscriptionNumberIgnoreCase(inscription)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Ya existe un recurso con la inscripción: " + inscription);
+        }
+
+        AudiovisualResource ar = new AudiovisualResource();
+        ar.setSchoolId(schoolId);
+        ar.setInscriptionNumber(inscription);
+        ar.setItemType(req.itemType().trim());
+        ar.setDescription(trimOrNull(req.description()));
+        ar.setAuthor(trimOrNull(req.author()));
+        ar.setPublisher(trimOrNull(req.publisher()));
+        ar.setCountry(trimOrNull(req.country()));
+        ar.setPublicationYear(trimOrNull(req.publicationYear()));
+
+        return toAudiovisualResponse(audiovisualRepository.save(ar));
+    }
+
+    @Transactional
+    public CatalogDtos.AudiovisualResponse updateAudiovisual(
+            Long id,
+            CatalogDtos.SaveAudiovisualRequest req,
+            com.bibliomesh.auth.AuthPrincipal principal) {
+        AudiovisualResource ar = audiovisualRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Recurso audiovisual no encontrado: " + id));
+
+        if (principal != null && !principal.isSuperAdmin() && !principal.canManageSchool(ar.getSchoolId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "No tienes permisos para editar este recurso (pertenece a otra biblioteca)");
+        }
+
+        String inscription = req.inscriptionNumber().trim();
+        if (audiovisualRepository.existsByInscriptionNumberIgnoreCaseAndIdNot(inscription, id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Ya existe otro recurso con la inscripción: " + inscription);
+        }
+
+        ar.setInscriptionNumber(inscription);
+        ar.setItemType(req.itemType().trim());
+        ar.setDescription(trimOrNull(req.description()));
+        ar.setAuthor(trimOrNull(req.author()));
+        ar.setPublisher(trimOrNull(req.publisher()));
+        ar.setCountry(trimOrNull(req.country()));
+        ar.setPublicationYear(trimOrNull(req.publicationYear()));
+
+        return toAudiovisualResponse(audiovisualRepository.save(ar));
+    }
+
+    private Long resolveAudiovisualSchoolId(
+            String schoolCode,
+            com.bibliomesh.auth.AuthPrincipal principal) {
+        if (principal != null && !principal.isSuperAdmin()) {
+            return resolveTargetSchoolId(principal);
+        }
+        String cleanCode = trimOrNull(schoolCode);
+        if (cleanCode != null) {
+            Long found = jdbcTemplate.query(
+                    "SELECT id FROM schools WHERE UPPER(code) = UPPER(?)",
+                    rs -> rs.next() ? rs.getObject("id", Long.class) : null,
+                    cleanCode);
+            if (found != null) return found;
+        }
+        if (principal != null && principal.schoolId() != null) {
+            return principal.schoolId();
+        }
+        Long fallback = jdbcTemplate.query(
+                "SELECT id FROM schools ORDER BY id ASC LIMIT 1",
+                rs -> rs.next() ? rs.getObject("id", Long.class) : null);
+        if (fallback == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Selecciona una biblioteca antes de crear el recurso");
+        }
+        return fallback;
+    }
+
+    private static CatalogDtos.AudiovisualResponse toAudiovisualResponse(AudiovisualResource ar) {
+        return new CatalogDtos.AudiovisualResponse(
+                ar.getId(),
+                ar.getInscriptionNumber(),
+                ar.getItemType(),
+                ar.getDescription(),
+                ar.getAuthor(),
+                ar.getPublisher(),
+                ar.getCountry(),
+                ar.getPublicationYear());
+    }
 }

@@ -152,4 +152,15 @@ public final class CatalogDtos {
             String coverUrl,
             String synopsis
     ) {}
+
+    public record SaveAudiovisualRequest(
+            @NotBlank @Size(max = 64) String inscriptionNumber,
+            @NotBlank @Size(max = 80) String itemType,
+            String description,
+            @Size(max = 200) String author,
+            @Size(max = 200) String publisher,
+            @Size(max = 100) String country,
+            @Size(max = 32) String publicationYear,
+            @Size(max = 32) String schoolCode
+    ) {}
 }
