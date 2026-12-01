@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/api/circulation")
@@ -90,5 +92,12 @@ public class CirculationController {
         return circulationService.registerRoomConsultation(request, principal);
     }
 
-    
+    @DeleteMapping("/room-consultations/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteRoomConsultation(
+            @PathVariable Long id,
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        var principal = authTokenVerifier.requireAdmin(authorization);
+        circulationService.deleteRoomConsultation(id, principal);
+    }    
 }

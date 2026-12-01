@@ -193,6 +193,15 @@ public class CirculationService {
                 .toList();
     }
 
+    @Transactional
+    public void deleteRoomConsultation(Long id, com.bibliomesh.auth.AuthPrincipal principal) {
+        RoomConsultation rc = roomConsultationRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Consulta en sala no encontrada: " + id));
+        assertCanManage(principal, rc.getSchoolId(), "consulta en sala");
+        roomConsultationRepository.delete(rc);
+    }
+
     @Transactional(readOnly = true)
     public DashboardStatsResponse getDashboardStats() {
         return new DashboardStatsResponse(

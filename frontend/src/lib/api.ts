@@ -312,6 +312,16 @@ export const biblioApi = {
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     }),
+    listRoomConsultations: () =>
+    requestJson<RoomConsultation[]>("/api/circulation/room-consultations", {
+      headers: getAuthHeaders(),
+    }),
+
+  deleteRoomConsultation: (id: number) =>
+    requestJson<void>(`/api/circulation/room-consultations/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    }),
 };
 
 export interface PatronRecord {
@@ -456,4 +466,12 @@ export interface UpdateTitlePayload {
   cutterCode?: string;
   coverUrl?: string;
   synopsis?: string;
+}
+
+export interface RoomConsultation {
+  id: number;
+  movementCode: string;
+  inscriptionNumber: string;
+  title: string;
+  consultedAt: string;
 }
