@@ -3,7 +3,7 @@
 [![Security & Vulnerability Scan](https://github.com/gbolanoscruz/bibliomesh/actions/workflows/security-scan.yml/badge.svg)](https://github.com/gbolanoscruz/bibliomesh/actions/workflows/security-scan.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Open-source, **federated school library management system** featuring multi-source ISBN lookup, Dewey/Cutter cataloging, physical copy condition tracking, circulation & in-room consultation tracking, an accent-insensitive public OPAC, and peer-to-peer **interlibrary loans (ILL)**. Built as a **Modular Monolith** with **Spring Boot (Spring Modulith)**, **Next.js**, and **Neon Serverless PostgreSQL** on a **$0/month cloud architecture**.
+Open-source, **multi-school library management system (with planned peer-to-peer federation)** featuring multi-source ISBN lookup, Dewey/Cutter cataloging, physical copy condition tracking, circulation & in-room consultation tracking, an accent-insensitive public OPAC, and peer-to-peer **interlibrary loans (ILL)**. Built as a **Modular Monolith** with **Spring Boot (Spring Modulith)**, **Next.js**, and **Neon Serverless PostgreSQL** on a **$0/month cloud architecture**.
 
 ---
 
