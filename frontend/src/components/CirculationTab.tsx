@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { biblioApi, LoanRecord } from "@/lib/api";
+import { biblioApi, LoanRecord, RoomConsultation } from "@/lib/api";
 
 interface CirculationTabProps {
   onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
@@ -18,6 +18,7 @@ export function CirculationTab({
   const [itemCode, setItemCode] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [roomCode, setRoomCode] = useState("");
+  const [roomConsultations, setRoomConsultations] = useState<RoomConsultation[]>([]);
 
   async function loadActiveLoans() {
     setLoadingLoans(true);
@@ -36,6 +37,7 @@ export function CirculationTab({
 
   useEffect(() => {
     loadActiveLoans();
+    loadRoomConsultations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -94,11 +96,38 @@ export function CirculationTab({
         msg: `Consulta en sala registrada para ${roomCode.trim().toUpperCase()}.`,
       });
       setRoomCode("");
+      await loadRoomConsultations();
       onStatsChanged();
     } catch (err) {
       onBanner({
         type: "err",
         msg: err instanceof Error ? err.message : "Error en consulta en sala",
+      });
+    }
+  }
+
+  async function loadRoomConsultations() {
+    try {
+      const data = await biblioApi.listRoomConsultations();
+      setRoomConsultations(data);
+    } catch {
+      // handled silently
+    }
+  }
+
+  async function handleDeleteConsultation(rc: RoomConsultation) {
+    try {
+      await biblioApi.deleteRoomConsultation(rc.id);
+      setRoomConsultations((prev) => prev.filter((item) => item.id !== rc.id));
+      onStatsChanged?.();
+      onBanner({
+        type: "ok",
+        msg: `Consulta de "${rc.title}" (#${rc.inscriptionNumber}) eliminada.`,
+      });
+    } catch (err) {
+      onBanner({
+        type: "err",
+        msg: err instanceof Error ? err.message : "No se pudo eliminar la consulta",
       });
     }
   }
@@ -221,7 +250,61 @@ export function CirculationTab({
             </div>
           ))}
         </div>
+
       </div>
+      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-white">
+              Consultas en Sala Recientes ({roomConsultations.length})
+            </h2>
+            <button
+              type="button"
+              onClick={loadRoomConsultations}
+              className="rounded-lg bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700"
+            >
+              Refrescar
+            </button>
+          </div>
+
+          {roomConsultations.length === 0 ? (
+            <p className="text-sm text-slate-400">
+              No hay consultas en sala registradas recientemente.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {roomConsultations.map((rc) => (
+                <div
+                  key={rc.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-white">
+                      {rc.title}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      <span className="font-mono text-emerald-400">
+                        #{rc.inscriptionNumber}
+                      </span>
+                      {" · "}
+                      {new Date(rc.consultedAt).toLocaleString("es-CR", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteConsultation(rc)}
+                    title="Eliminar registro de consulta en sala"
+                    className="shrink-0 rounded-lg bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/25"
+                  >
+                    Deshacer
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
     </div>
   );
 }
