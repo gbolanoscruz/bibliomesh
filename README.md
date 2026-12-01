@@ -35,7 +35,7 @@ flowchart LR
 | **`reports`** | Read-only admin analytics via SQL aggregations (loan charts, Top 10 books & patrons, overdue CSV/clipboard alerts) plus automated monthly HTML email digests with 6-month trend charts and 7-sheet `.xlsx` raw-data attachments | ✅ Implemented |
 | **`support`** | Public support & bug reporting modal connected to GitHub Issues API (honeypot + IP rate limiting + direct GitHub fallback) | ✅ Implemented |
 | **`opac`** | Public, read-only catalog search and school-filtered availability | ✅ Implemented |
-| **`interlibrary`** | Federated availability search and library-to-library loan custody workflow | 🚧 Planned |
+| **`interlibrary`** | Cross-school availability search (zero student PII) and library-to-library loan custody workflow (`REQUESTED` → `COMPLETED`) | ✅ Implemented |
 
 ---
 
@@ -49,6 +49,7 @@ flowchart LR
 - **Automated Monthly Email Digests:** Scheduled via GitHub Actions Cron on the 1st of every month (with manual `workflow_dispatch` support), sending each school's administrators an HTML report with 6-month trend charts, catalog condition breakdown, overdue summary, Top 10 rankings, and a 5-sheet Excel (`.xlsx`) raw-data attachment.
 - **Customizable UI Themes:** Persistent cookie-based theme selector (`Dark`, `Light`, `Blue`, `Pink`) for both readers and staff.
 - **Frictionless Support Reporting:** Built-in support modal that opens labeled GitHub Issues without requiring users to have a GitHub account.
+- **Interlibrary Lending (ILL):** Accent-insensitive partner availability search and full institutional custody workflow (`REQUESTED` → `APPROVED` → `LOANED_INTERLIBRARY` → `RECEIVED` → `RETURNED_TO_ORIGIN` → `COMPLETED`) with automatic copy status sync and zero student PII exposure.
 
 ---
 
@@ -105,7 +106,10 @@ bibliomesh/
 - [x] Multi-source ISBN auto-cataloging (Google Books + Open Library + Crossref) & cover preview
 - [x] Next.js Admin Panel + Public OPAC + Theme selector + Copy condition tracking + Audiovisual CRUD + GitHub Issues support modal
 - [x] Admin analytics (`reports`) with loan charts, Top 10 rankings, overdue CSV/clipboard alerts, and automated monthly email + Excel digests
-- [ ] Federated interlibrary loan module (`interlibrary`)
+- [x] Architecture Decision Records (`ADR-001`–`ADR-009`)
+- [x] PostgreSQL schema design (Flyway `V1`–`V9`, including `unaccent` and school-isolated catalogs) & Spring Modulith modules
+- [x] Intra-instance interlibrary loan custody module (`interlibrary`)
+- [ ] Cross-instance peer-to-peer federation (`/api/federation/*` — ADR-002 Phase 2)
 
 ---
 
@@ -121,3 +125,4 @@ bibliomesh/
 - [ADR-006: Multi-Source ISBN Lookup Cascade with ISBN-10/13 Normalization](docs/adr/006-multi-source-isbn-cascade.md)
 - [ADR-007: Read-Model Reporting Module and Zero-Dependency Analytics](docs/adr/007-reporting-read-model-and-zero-dep-analytics.md)
 - [ADR-008: Automated Monthly Email Reports via GitHub Actions Cron, Gmail SMTP, and FastExcel](docs/adr/008-automated-monthly-email-reports.md)
+- [ADR-009: Intra-Instance Interlibrary Loan (ILL) Custody Workflow](docs/adr/009-interlibrary-loan-custody-workflow.md)

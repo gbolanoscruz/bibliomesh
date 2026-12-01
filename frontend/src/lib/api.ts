@@ -343,6 +343,78 @@ export const biblioApi = {
       { headers: getAuthHeaders() }
     );
   },
+  searchInterlibraryAvailability: (q: string, excludeSchoolId?: number) => {
+    const params = new URLSearchParams({ q });
+    if (excludeSchoolId != null) {
+      params.set("excludeSchoolId", String(excludeSchoolId));
+    }
+    return requestJson<PartnerAvailabilityItem[]>(
+      `/api/interlibrary/availability?${params.toString()}`,
+      { headers: getAuthHeaders() }
+    );
+  },
+
+  listInterlibraryLoans: (direction: "ALL" | "INCOMING" | "OUTGOING" = "ALL") =>
+    requestJson<IllLoanRecord[]>(
+      `/api/interlibrary/loans?direction=${encodeURIComponent(direction)}`,
+      { headers: getAuthHeaders() }
+    ),
+
+  createInterlibraryRequest: (payload: CreateIllPayload) =>
+    requestJson<IllLoanRecord>("/api/interlibrary/loans", {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    }),
+
+  approveInterlibraryLoan: (id: number, payload?: ApproveIllPayload) =>
+    requestJson<IllLoanRecord>(`/api/interlibrary/loans/${id}/approve`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload ?? {}),
+    }),
+
+  dispatchInterlibraryLoan: (id: number, notes?: string) =>
+    requestJson<IllLoanRecord>(`/api/interlibrary/loans/${id}/dispatch`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes: notes || null }),
+    }),
+
+  receiveInterlibraryLoan: (id: number, notes?: string) =>
+    requestJson<IllLoanRecord>(`/api/interlibrary/loans/${id}/receive`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes: notes || null }),
+    }),
+
+  returnInterlibraryLoan: (id: number, notes?: string) =>
+    requestJson<IllLoanRecord>(`/api/interlibrary/loans/${id}/return`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes: notes || null }),
+    }),
+
+  completeInterlibraryLoan: (id: number, notes?: string) =>
+    requestJson<IllLoanRecord>(`/api/interlibrary/loans/${id}/complete`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes: notes || null }),
+    }),
+
+  rejectInterlibraryLoan: (id: number, notes?: string) =>
+    requestJson<IllLoanRecord>(`/api/interlibrary/loans/${id}/reject`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes: notes || null }),
+    }),
+
+  cancelInterlibraryLoan: (id: number, notes?: string) =>
+    requestJson<IllLoanRecord>(`/api/interlibrary/loans/${id}/cancel`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes: notes || null }),
+    }),
 };
 
 export interface PatronRecord {
@@ -555,4 +627,74 @@ export interface ReportsOverview {
   topBooks: TopBookEntry[];
   topPatrons: TopPatronEntry[];
   overdueLoans: OverdueLoanEntry[];
+}
+
+export type IllStatus =
+  | "REQUESTED"
+  | "APPROVED"
+  | "LOANED_INTERLIBRARY"
+  | "RECEIVED"
+  | "RETURNED_TO_ORIGIN"
+  | "COMPLETED"
+  | "REJECTED"
+  | "CANCELLED";
+
+export interface PartnerAvailabilityItem {
+  lendingSchoolId: number;
+  lendingSchoolCode: string;
+  lendingSchoolName: string;
+  titleId: number;
+  isbn: string | null;
+  title: string;
+  author: string | null;
+  publisher: string | null;
+  publicationYear: string | null;
+  deweyCode: string | null;
+  coverUrl: string | null;
+  availableCopies: number;
+  totalCopies: number;
+}
+
+export interface CreateIllPayload {
+  lendingSchoolId: number;
+  titleId: number;
+  desiredDueDate?: string | null;
+  notes?: string | null;
+  requestingSchoolId?: number | null;
+}
+
+export interface ApproveIllPayload {
+  copyId?: number | null;
+  dueDate?: string | null;
+  notes?: string | null;
+}
+
+export interface IllLoanRecord {
+  id: number;
+  requestCode: string;
+  direction: "OUTGOING" | "INCOMING" | "ADMIN";
+  requestingSchoolId: number;
+  requestingSchoolCode: string;
+  requestingSchoolName: string;
+  lendingSchoolId: number;
+  lendingSchoolCode: string;
+  lendingSchoolName: string;
+  titleId: number;
+  title: string;
+  author: string | null;
+  isbn: string | null;
+  copyId: number | null;
+  copyInscriptionNumber: string | null;
+  status: IllStatus;
+  requestedByEmail: string;
+  approvedByEmail: string | null;
+  dueDate: string | null;
+  requestNotes: string | null;
+  responseNotes: string | null;
+  requestedAt: string;
+  approvedAt: string | null;
+  dispatchedAt: string | null;
+  receivedAt: string | null;
+  returnedAt: string | null;
+  completedAt: string | null;
 }

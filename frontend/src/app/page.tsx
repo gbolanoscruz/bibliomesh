@@ -19,8 +19,9 @@ import { PatronsTab } from "@/components/PatronsTab";
 import { TeamTab } from "@/components/TeamTab";
 import { SupportModal } from "@/components/SupportModal";
 import { ReportsTab } from "@/components/ReportsTab";
+import { InterlibraryTab } from "@/components/InterlibraryTab";
 
-type Tab = "catalog" | "circulation" | "patrons" | "labels" | "reports" | "team";
+type Tab = "catalog" | "circulation" | "patrons" | "labels" | "reports" | "interlibrary" | "team";
 
 export default function HomePage() {
   const [tab, setTab] = useState<Tab>("catalog");
@@ -214,6 +215,7 @@ export default function HomePage() {
                   ["patrons", "Lectores"],
                   ["labels", `Etiquetas (${labelQueue.length})`],
                   ["reports", "Informes"],
+                  ["interlibrary", "Intercambio de materiales"],
                   ...(canManageTeam ? ([["team", "Equipo"]] as const) : []),
                 ] as const
               ).map(([id, label]) => (
@@ -346,6 +348,15 @@ export default function HomePage() {
 
       {isAdmin && tab === "reports" && (
         <ReportsTab
+          selectedSchoolCode={selectedSchoolCode}
+          onBanner={setBanner}
+        />
+      )}
+
+      {isAdmin && tab === "interlibrary" && (
+        <InterlibraryTab
+          adminSession={adminSession}
+          schools={schools}
           selectedSchoolCode={selectedSchoolCode}
           onBanner={setBanner}
         />

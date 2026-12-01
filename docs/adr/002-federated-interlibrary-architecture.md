@@ -1,6 +1,6 @@
 # ADR-002: Federated Peer-to-Peer Interlibrary Lending (ILL)
 
-- **Status:** Deferred (Phase 2 — superseded for single-circuit onboarding by [ADR-003](003-logical-multitenancy-and-jwt-rbac.md))
+- **Status:** Deferred (Phase 2 — intra-instance ILL custody implemented in [ADR-009](009-interlibrary-loan-custody-workflow.md))
 - **Date:** 2026-11-27
 
 ## Context
