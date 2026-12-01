@@ -1,0 +1,29 @@
+name: Monthly Library Report Digest
+
+on:
+  schedule:
+    # 1.º de cada mes a las 13:00 UTC (5:00 AM hora de Costa Rica)
+    - cron: '0 11 1 * *'
+  workflow_dispatch:
+    inputs:
+      month:
+        description: 'Mes opcional (YYYY-MM). Vacío = mes anterior'
+        required: false
+        default: ''
+
+jobs:
+  dispatch-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger BiblioMesh Monthly Report
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          REPORTS_CRON_SECRET: ${{ secrets.REPORTS_CRON_SECRET }}
+          INPUT_MONTH: ${{ inputs.month }}
+        run: |
+          URL="${BACKEND_URL%/}/api/reports/monthly-digest/dispatch"
+          if [ -n "$INPUT_MONTH" ]; then
+            URL="${URL}?month=${INPUT_MONTH}"
+          fi
+          curl --fail-with-body -sS -X POST "$URL" \
+            -H "X-Cron-Secret: ${REPORTS_CRON_SECRET}"
