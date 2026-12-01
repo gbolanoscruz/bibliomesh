@@ -54,4 +54,8 @@ public interface AudiovisualResourceRepository extends JpaRepository<Audiovisual
             @Param("query") String query,
             @Param("schoolCode") String schoolCode,
             Pageable pageable);
+
+    boolean existsByInscriptionNumberIgnoreCase(String inscriptionNumber);
+
+    boolean existsByInscriptionNumberIgnoreCaseAndIdNot(String inscriptionNumber, Long id);
 }

@@ -322,6 +322,19 @@ export const biblioApi = {
       method: "DELETE",
       headers: getAuthHeaders(),
     }),
+  createAudiovisual: (payload: SaveAudiovisualPayload) =>
+    requestJson<AudiovisualResource>("/api/catalog/audiovisuals", {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    }),
+
+  updateAudiovisual: (id: number, payload: SaveAudiovisualPayload) =>
+    requestJson<AudiovisualResource>(`/api/catalog/audiovisuals/${id}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface PatronRecord {
@@ -474,4 +487,15 @@ export interface RoomConsultation {
   inscriptionNumber: string;
   title: string;
   consultedAt: string;
+}
+
+export interface SaveAudiovisualPayload {
+  inscriptionNumber: string;
+  itemType: string;
+  description?: string;
+  author?: string;
+  publisher?: string;
+  country?: string;
+  publicationYear?: string;
+  schoolCode?: string;
 }

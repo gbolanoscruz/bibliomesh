@@ -48,4 +48,13 @@ public class AudiovisualResource {
     public String getPublisher() { return publisher; }
     public String getCountry() { return country; }
     public String getPublicationYear() { return publicationYear; }
+
+    public void setSchoolId(Long schoolId) { this.schoolId = schoolId; }
+    public void setInscriptionNumber(String inscriptionNumber) { this.inscriptionNumber = inscriptionNumber; }
+    public void setItemType(String itemType) { this.itemType = itemType; }
+    public void setDescription(String description) { this.description = description; }
+    public void setAuthor(String author) { this.author = author; }
+    public void setPublisher(String publisher) { this.publisher = publisher; }
+    public void setCountry(String country) { this.country = country; }
+    public void setPublicationYear(String publicationYear) { this.publicationYear = publicationYear; }
 }

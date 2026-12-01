@@ -10,6 +10,7 @@ import {
 import { LabelQueueItem } from "@/components/LabelsTab";
 import { EditTitleModal } from "@/components/EditTitleModal";
 import { EditCopyModal } from "@/components/EditCopyModal";
+import { EditAudiovisualModal } from "@/components/EditAudiovisualModal";
 
 const CONDITION_LABELS: Record<string, string> = {
   EXCELLENT: "Excelente",
@@ -259,6 +260,17 @@ export function CatalogTab({
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safeCoverPreviewUrl = toSafeImageUrl(coverUrl);
 
+  const [editingAv, setEditingAv] = useState<AudiovisualResource | null>(null);
+  const [avForm, setAvForm] = useState({
+    inscriptionNumber: "",
+    itemType: "",
+    description: "",
+    author: "",
+    publisher: "",
+    country: "",
+    publicationYear: "",
+  });
+
   useEffect(() => {
     if (!previewBook) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -458,13 +470,49 @@ export function CatalogTab({
     }
   }
 
+  async function handleCreateAudiovisual(e: FormEvent) {
+    e.preventDefault();
+    onBanner(null);
+    try {
+      const created = await biblioApi.createAudiovisual({
+        inscriptionNumber: avForm.inscriptionNumber.trim(),
+        itemType: avForm.itemType.trim(),
+        description: avForm.description.trim() || undefined,
+        author: avForm.author.trim() || undefined,
+        publisher: avForm.publisher.trim() || undefined,
+        country: avForm.country.trim() || undefined,
+        publicationYear: avForm.publicationYear.trim() || undefined,
+        schoolCode: selectedSchoolCode || undefined,
+      });
+      setAvForm({
+        inscriptionNumber: "",
+        itemType: "",
+        description: "",
+        author: "",
+        publisher: "",
+        country: "",
+        publicationYear: "",
+      });
+      onBanner({
+        type: "ok",
+        msg: `Recurso "${created.description || created.itemType}" (#${created.inscriptionNumber}) guardado.`,
+      });
+      loadAudiovisuals(searchQuery, selectedSchoolCode, 0);
+    } catch (err) {
+      onBanner({
+        type: "err",
+        msg: err instanceof Error ? err.message : "No se pudo guardar el recurso",
+      });
+    }
+  }
+
   return (
     <div
       className={`grid gap-6 ${
         isAdmin ? "lg:grid-cols-[360px_1fr]" : "grid-cols-1"
       }`}
     >
-      {isAdmin && (
+      {isAdmin && catalogView === "books" && (
         <aside className="rounded-xl border border-slate-800 bg-slate-900 p-5">
           <h2 className="mb-4 text-lg font-semibold">
             Nuevo Libro / Autocompletar ISBN
@@ -585,6 +633,79 @@ export function CatalogTab({
             </button>
           </form>
         </aside>
+      )}
+
+      {isAdmin && catalogView === "audiovisuals" && (
+        <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <h2 className="mb-3 text-lg font-semibold">
+            Nuevo Audiovisual / Material Didáctico
+          </h2>
+          <form onSubmit={handleCreateAudiovisual} className="space-y-3">
+            <input
+              required
+              value={avForm.inscriptionNumber}
+              onChange={(e) =>
+                setAvForm((f) => ({ ...f, inscriptionNumber: e.target.value }))
+              }
+              placeholder="Inscripción (ej. A-00500) (*)"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm"
+            />
+            <input
+              required
+              value={avForm.itemType}
+              onChange={(e) => setAvForm((f) => ({ ...f, itemType: e.target.value }))}
+              placeholder="Tipo (Cassette, Lámina, Mapa, DVD, Ficha...) (*)"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+            />
+            <textarea
+              rows={2}
+              value={avForm.description}
+              onChange={(e) =>
+                setAvForm((f) => ({ ...f, description: e.target.value }))
+              }
+              placeholder="Descripción o título del material"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+            />
+            <input
+              value={avForm.author}
+              onChange={(e) => setAvForm((f) => ({ ...f, author: e.target.value }))}
+              placeholder="Autor / Creador"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                value={avForm.publisher}
+                onChange={(e) =>
+                  setAvForm((f) => ({ ...f, publisher: e.target.value }))
+                }
+                placeholder="Editorial"
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+              />
+              <input
+                value={avForm.country}
+                onChange={(e) =>
+                  setAvForm((f) => ({ ...f, country: e.target.value }))
+                }
+                placeholder="País"
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+              />
+            </div>
+            <input
+              value={avForm.publicationYear}
+              onChange={(e) =>
+                setAvForm((f) => ({ ...f, publicationYear: e.target.value }))
+              }
+              placeholder="Año"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+            >
+              Guardar Recurso
+            </button>
+          </form>
+        </section>
       )}
 
       <main className="space-y-4">
@@ -934,6 +1055,17 @@ export function CatalogTab({
                         .filter(Boolean)
                         .join(" · ") || "Sin metadatos adicionales"}
                     </p>
+                    {isAdmin && (
+                      <div className="mt-3 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setEditingAv(av)}
+                          className="rounded-lg bg-sky-500/15 px-3 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/25"
+                        >
+                          ✏️ Editar
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}
@@ -1031,6 +1163,20 @@ export function CatalogTab({
           onBanner({
             type: "ok",
             msg: `Ejemplar #${updatedCopy.inscriptionNumber} actualizado.`,
+          });
+        }}
+      />
+
+      <EditAudiovisualModal
+        item={editingAv}
+        onClose={() => setEditingAv(null)}
+        onSaved={(updated) => {
+          setAudiovisuals((prev) =>
+            prev.map((item) => (item.id === updated.id ? updated : item))
+          );
+          onBanner({
+            type: "ok",
+            msg: `Cambios guardados en #${updated.inscriptionNumber}.`,
           });
         }}
       />
