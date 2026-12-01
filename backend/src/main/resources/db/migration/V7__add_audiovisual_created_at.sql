@@ -1,0 +1,2 @@
+ALTER TABLE audiovisual_resources
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
