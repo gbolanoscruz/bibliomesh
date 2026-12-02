@@ -28,10 +28,22 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
-      - name: Run tests and generate JaCoCo XML report
+      - name: Run backend tests and generate JaCoCo XML report
         env:
           JWT_SECRET: ci-sonarqube-test-secret-key-at-least-32-chars!
         run: mvn -B -f backend/pom.xml verify
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies and generate coverage
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run test:coverage
 
       - name: Run SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@002de699da6a32dbe2671efe49db1dfbf23ae8ff # v8.5.1
