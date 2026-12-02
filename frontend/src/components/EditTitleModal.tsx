@@ -4,9 +4,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { biblioApi, BibliographicTitle } from "@/lib/api";
 
 interface EditTitleModalProps {
-  book: BibliographicTitle | null;
-  onClose: () => void;
-  onSaved: (updated: BibliographicTitle) => void;
+  readonly book: BibliographicTitle | null;
+  readonly onClose: () => void;
+  readonly onSaved: (updated: BibliographicTitle) => void;
 }
 
 function toSafeImageUrl(raw: string): string | null {
@@ -124,6 +124,10 @@ export function EditTitleModal({ book, onClose, onSaved }: EditTitleModalProps) 
       aria-modal="true"
       aria-label={`Editar ${book.title}`}
       onClick={onClose}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+      }}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
     >
       <div

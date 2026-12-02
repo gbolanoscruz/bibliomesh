@@ -6,11 +6,11 @@ import { biblioApi } from "@/lib/api";
 const GITHUB_ISSUES_BASE = "https://github.com/gbolanoscruz/bibliomesh/issues";
 
 interface SupportModalProps {
-  open: boolean;
-  onClose: () => void;
-  schoolCode: string;
-  currentTab: string;
-  userRole: string;
+  readonly open: boolean;
+  readonly onClose: () => void;
+  readonly schoolCode: string;
+  readonly currentTab: string;
+  readonly userRole: string;
 }
 
 function toSafeGitHubUrl(raw: string): string {
@@ -119,6 +119,10 @@ export function SupportModal({
       aria-modal="true"
       aria-label="Soporte y reporte de fallos"
       onClick={handleResetAndClose}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") handleResetAndClose();
+      }}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
     >
       <div

@@ -9,8 +9,8 @@ import {
 } from "@/lib/api";
 
 interface ReportsTabProps {
-  selectedSchoolCode: string;
-  onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
+  readonly selectedSchoolCode: string;
+  readonly onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
 }
 
 const PERIOD_OPTIONS: { value: ReportPeriod; label: string; subtitle: string }[] = [
@@ -50,7 +50,7 @@ export function ReportsTab({ selectedSchoolCode, onBanner }: ReportsTabProps) {
   }
 
   useEffect(() => {
-    loadReports(period, selectedSchoolCode);
+    void loadReports(period, selectedSchoolCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, selectedSchoolCode]);
 
@@ -157,7 +157,7 @@ export function ReportsTab({ selectedSchoolCode, onBanner }: ReportsTabProps) {
             )}
             <button
               type="button"
-              onClick={() => loadReports(period, selectedSchoolCode)}
+              onClick={() => void loadReports(period, selectedSchoolCode)}
               className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
             >
               {loading ? "Cargando..." : "Refrescar"}

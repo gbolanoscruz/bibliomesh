@@ -1,5 +1,6 @@
 "use client";
-import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 import {
   AudiovisualResource,
   biblioApi,
@@ -20,11 +21,11 @@ const CONDITION_LABELS: Record<string, string> = {
 };
 
 interface CatalogTabProps {
-  isAdmin: boolean;
-  selectedSchoolCode: string;
-  onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
-  onQueueLabel: (item: LabelQueueItem) => void;
-  onStatsChanged: () => void;
+  readonly isAdmin: boolean;
+  readonly selectedSchoolCode: string;
+  readonly onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
+  readonly onQueueLabel: (item: LabelQueueItem) => void;
+  readonly onStatsChanged: () => void;
 }
 
 function toSafeImageUrl(raw: string): string | null {
@@ -48,7 +49,13 @@ function normalizeForSearch(str: string): string {
     .toLowerCase();
 }
 
-function HighlightText({ text, query }: { text: string; query: string }) {
+function scrollToTop() {
+  if (typeof window !== "undefined") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+function HighlightText({ text, query }: { readonly text: string; readonly query: string }) {
   const cleanQuery = normalizeForSearch(query.trim());
   if (!cleanQuery || !text) return <>{text}</>;
 
@@ -56,8 +63,8 @@ function HighlightText({ text, query }: { text: string; query: string }) {
   const origIndices: number[] = [];
   for (let i = 0; i < text.length; i++) {
     const base = normalizeForSearch(text[i]);
-    for (let j = 0; j < base.length; j++) {
-      norm += base[j];
+    for (const character of base) {
+      norm += character;
       origIndices.push(i);
     }
   }
@@ -100,9 +107,9 @@ function BookCoverThumbnail({
   title,
   onOpen,
 }: {
-  coverUrl: string | null;
-  title: string;
-  onOpen?: () => void;
+  readonly coverUrl: string | null;
+  readonly title: string;
+  readonly onOpen?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -160,17 +167,18 @@ function PaginationBar({
   onNext,
   position = "bottom",
 }: {
-  loading: boolean;
-  loadingText: string;
-  count: number;
-  totalElements: number;
-  itemLabel: string;
-  page: number;
-  totalPages: number;
-  onPrev: () => void;
-  onNext: () => void;
-  position?: "top" | "bottom";
+  readonly loading: boolean;
+  readonly loadingText: string;
+  readonly count: number;
+  readonly totalElements: number;
+  readonly itemLabel: string;
+  readonly page: number;
+  readonly totalPages: number;
+  readonly onPrev: () => void;
+  readonly onNext: () => void;
+  readonly position?: "top" | "bottom";
 }) {
+  const displayedPage = totalPages === 0 ? 0 : page + 1;
   return (
     <div
       className={`flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400 ${
@@ -182,9 +190,7 @@ function PaginationBar({
       <span>
         {loading
           ? loadingText
-          : `Mostrando ${count} de ${totalElements.toLocaleString()} ${itemLabel} (página ${
-              totalPages === 0 ? 0 : page + 1
-            } de ${totalPages})`}
+          : `Mostrando ${count} de ${totalElements.toLocaleString()} ${itemLabel} (página ${displayedPage} de ${totalPages})`}
       </span>
       <div className="flex gap-2">
         <button
@@ -280,19 +286,13 @@ export function CatalogTab({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [previewBook]);
 
-  function scrollToTop() {
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
-
   function handleBooksPageChange(nextPage: number) {
-    loadBooks(searchQuery, selectedSchoolCode, nextPage);
+    void loadBooks(searchQuery, selectedSchoolCode, nextPage);
     scrollToTop();
   }
 
   function handleAvPageChange(nextPage: number) {
-    loadAudiovisuals(searchQuery, selectedSchoolCode, nextPage);
+    void loadAudiovisuals(searchQuery, selectedSchoolCode, nextPage);
     scrollToTop();
   }
 
@@ -300,12 +300,13 @@ export function CatalogTab({
     q = searchQuery,
     schoolCode = selectedSchoolCode,
     targetPage = page,
-    filters: CatalogTitleFilters = {
+    filters?: CatalogTitleFilters
+  ) {
+    const effectiveFilters = filters ?? {
       recreational: filterRecreational,
       recommended: filterRecommended,
       availableOnly: filterAvailableOnly,
-    }
-  ) {
+    };
     const reqId = ++searchReqIdRef.current;
     setLoadingTitles(true);
     try {
@@ -314,7 +315,7 @@ export function CatalogTab({
         schoolCode || undefined,
         targetPage,
         24,
-        filters
+        effectiveFilters
       );
       if (reqId !== searchReqIdRef.current) return;
       setTitles(paged.items);
@@ -359,9 +360,9 @@ export function CatalogTab({
   useEffect(() => {
     setPage(0);
     setAvPage(0);
-    loadBooks(searchQuery, selectedSchoolCode, 0);
+    void loadBooks(searchQuery, selectedSchoolCode, 0);
     if (catalogView === "audiovisuals") {
-      loadAudiovisuals(searchQuery, selectedSchoolCode, 0);
+      void loadAudiovisuals(searchQuery, selectedSchoolCode, 0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSchoolCode]);
@@ -402,7 +403,7 @@ export function CatalogTab({
     }
   }
 
-  async function handleCreateTitle(e: FormEvent) {
+  async function handleCreateTitle(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!isAdmin) return;
     onBanner(null);
@@ -470,7 +471,7 @@ export function CatalogTab({
     }
   }
 
-  async function handleCreateAudiovisual(e: FormEvent) {
+  async function handleCreateAudiovisual(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     onBanner(null);
     try {
@@ -497,7 +498,7 @@ export function CatalogTab({
         type: "ok",
         msg: `Recurso "${created.description || created.itemType}" (#${created.inscriptionNumber}) guardado.`,
       });
-      loadAudiovisuals(searchQuery, selectedSchoolCode, 0);
+      void loadAudiovisuals(searchQuery, selectedSchoolCode, 0);
     } catch (err) {
       onBanner({
         type: "err",
@@ -714,7 +715,7 @@ export function CatalogTab({
             type="button"
             onClick={() => {
               setCatalogView("books");
-              loadBooks(searchQuery, selectedSchoolCode, 0);
+              void loadBooks(searchQuery, selectedSchoolCode, 0);
             }}
             className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
               catalogView === "books"
@@ -728,7 +729,7 @@ export function CatalogTab({
             type="button"
             onClick={() => {
               setCatalogView("audiovisuals");
-              loadAudiovisuals(searchQuery, selectedSchoolCode, 0);
+              void loadAudiovisuals(searchQuery, selectedSchoolCode, 0);
             }}
             className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
               catalogView === "audiovisuals"
@@ -753,10 +754,10 @@ export function CatalogTab({
               searchTimerRef.current = setTimeout(() => {
                 if (catalogView === "books") {
                   setPage(0);
-                  loadBooks(val, selectedSchoolCode, 0);
+                  void loadBooks(val, selectedSchoolCode, 0);
                 } else {
                   setAvPage(0);
-                  loadAudiovisuals(val, selectedSchoolCode, 0);
+                  void loadAudiovisuals(val, selectedSchoolCode, 0);
                 }
               }, 300);
             }}
@@ -777,7 +778,7 @@ export function CatalogTab({
                 const next = !filterRecreational;
                 setFilterRecreational(next);
                 setPage(0);
-                loadBooks(searchQuery, selectedSchoolCode, 0, {
+                void loadBooks(searchQuery, selectedSchoolCode, 0, {
                   recreational: next,
                   recommended: filterRecommended,
                   availableOnly: filterAvailableOnly,
@@ -798,7 +799,7 @@ export function CatalogTab({
                 const next = !filterRecommended;
                 setFilterRecommended(next);
                 setPage(0);
-                loadBooks(searchQuery, selectedSchoolCode, 0, {
+                void loadBooks(searchQuery, selectedSchoolCode, 0, {
                   recreational: filterRecreational,
                   recommended: next,
                   availableOnly: filterAvailableOnly,
@@ -819,7 +820,7 @@ export function CatalogTab({
                 const next = !filterAvailableOnly;
                 setFilterAvailableOnly(next);
                 setPage(0);
-                loadBooks(searchQuery, selectedSchoolCode, 0, {
+                void loadBooks(searchQuery, selectedSchoolCode, 0, {
                   recreational: filterRecreational,
                   recommended: filterRecommended,
                   availableOnly: next,
@@ -842,7 +843,7 @@ export function CatalogTab({
                   setFilterRecommended(false);
                   setFilterAvailableOnly(false);
                   setPage(0);
-                  loadBooks(searchQuery, selectedSchoolCode, 0, {
+                  void loadBooks(searchQuery, selectedSchoolCode, 0, {
                     recreational: false,
                     recommended: false,
                     availableOnly: false,
@@ -1089,14 +1090,11 @@ export function CatalogTab({
 
       {previewBook?.coverUrl && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Portada de ${previewBook.title}`}
-          onClick={() => setPreviewBook(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
+          <dialog
+            open
+            aria-label={`Portada de ${previewBook.title}`}
             className="relative flex max-h-[90vh] max-w-md flex-col items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl"
           >
             <button
@@ -1124,7 +1122,7 @@ export function CatalogTab({
                 {previewBook.isbn ? ` · ISBN ${previewBook.isbn}` : ""}
               </p>
             </div>
-          </div>
+          </dialog>
         </div>
       )}
 

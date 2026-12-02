@@ -254,22 +254,21 @@ class InterlibraryIntegrationTest {
     @Test
     void enforcesAuthSchoolBoundariesAndRejectionCancellation() {
         // Sin token -> 401
-        assertThatThrownBy(() ->
-                client().get().uri("/api/interlibrary/loans").retrieve().toBodilessEntity())
+        var unauthorizedCall = client().get().uri("/api/interlibrary/loans").retrieve();
+        assertThatThrownBy(unauthorizedCall::toBodilessEntity)
                 .isInstanceOf(HttpClientErrorException.class)
                 .satisfies(ex -> assertThat(((HttpClientErrorException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.UNAUTHORIZED));
 
         // Solicitar a la propia escuela -> 400
-        assertThatThrownBy(() ->
-                client()
-                        .post()
-                        .uri("/api/interlibrary/loans")
-                        .header("Authorization", "Bearer " + tokenSchoolB)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(new CreateIllRequest(schoolBId, titleInSchoolBId, null, null, null))
-                        .retrieve()
-                        .toBodilessEntity())
+        var sameSchoolCall = client()
+                .post()
+                .uri("/api/interlibrary/loans")
+                .header("Authorization", "Bearer " + tokenSchoolB)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new CreateIllRequest(schoolBId, titleInSchoolBId, null, null, null))
+                .retrieve();
+        assertThatThrownBy(sameSchoolCall::toBodilessEntity)
                 .isInstanceOf(HttpClientErrorException.class)
                 .satisfies(ex -> assertThat(((HttpClientErrorException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.BAD_REQUEST));
@@ -285,13 +284,12 @@ class InterlibraryIntegrationTest {
                 .body(IllLoanResponse.class);
         assertThat(loan).isNotNull();
 
-        assertThatThrownBy(() ->
-                client()
-                        .post()
-                        .uri("/api/interlibrary/loans/" + loan.id() + "/approve")
-                        .header("Authorization", "Bearer " + tokenSchoolA)
-                        .retrieve()
-                        .toBodilessEntity())
+        var forbiddenApproveCall = client()
+                .post()
+                .uri("/api/interlibrary/loans/" + loan.id() + "/approve")
+                .header("Authorization", "Bearer " + tokenSchoolA)
+                .retrieve();
+        assertThatThrownBy(forbiddenApproveCall::toBodilessEntity)
                 .isInstanceOf(HttpClientErrorException.class)
                 .satisfies(ex -> assertThat(((HttpClientErrorException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN));

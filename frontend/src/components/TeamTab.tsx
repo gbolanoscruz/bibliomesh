@@ -1,13 +1,14 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { SyntheticEvent } from "react";
 import { AdminUserRecord, biblioApi, SchoolOption } from "@/lib/api";
 import { AdminSession } from "@/lib/session";
 
 interface TeamTabProps {
-  adminSession: AdminSession | null;
-  schools: SchoolOption[];
-  onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
+  readonly adminSession: AdminSession | null;
+  readonly schools: readonly SchoolOption[];
+  readonly onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
 }
 
 export function TeamTab({ adminSession, schools, onBanner }: TeamTabProps) {
@@ -39,20 +40,20 @@ export function TeamTab({ adminSession, schools, onBanner }: TeamTabProps) {
   }
 
   useEffect(() => {
-    loadTeamUsers();
+    void loadTeamUsers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function handleCreateTeamUser(e: FormEvent) {
+  async function handleCreateTeamUser(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     onBanner(null);
     try {
-      const targetSchoolId =
-        newUserRole === "SUPER_ADMIN"
-          ? null
-          : isSuperAdmin
-            ? Number(newUserSchoolId) || null
-            : adminSession?.schoolId ?? null;
+      let targetSchoolId = adminSession?.schoolId ?? null;
+      if (newUserRole === "SUPER_ADMIN") {
+        targetSchoolId = null;
+      } else if (isSuperAdmin) {
+        targetSchoolId = Number(newUserSchoolId) || null;
+      }
 
       const created = await biblioApi.createAdminUser({
         email: newUserEmail.trim(),
@@ -214,11 +215,8 @@ export function TeamTab({ adminSession, schools, onBanner }: TeamTabProps) {
                   </div>
                   <div className="text-xs text-slate-400">
                     {u.email}
-                    {school
-                      ? ` · ${school.code} — ${school.name}`
-                      : u.role === "SUPER_ADMIN"
-                        ? " · Todas las bibliotecas"
-                        : ""}
+                    {school && ` · ${school.code} — ${school.name}`}
+                    {!school && u.role === "SUPER_ADMIN" && " · Todas las bibliotecas"}
                   </div>
                 </div>
 
