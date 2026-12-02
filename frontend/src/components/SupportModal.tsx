@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { SyntheticEvent } from "react";
 import { biblioApi } from "@/lib/api";
 
 const GITHUB_ISSUES_BASE = "https://github.com/gbolanoscruz/bibliomesh/issues";
@@ -53,7 +54,11 @@ export function SupportModal({
   useEffect(() => {
     if (!open) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        setCreated(null);
+        setError(null);
+        onClose();
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -74,7 +79,7 @@ export function SupportModal({
     return `${GITHUB_ISSUES_BASE}/new?${params.toString()}`;
   })();
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
@@ -114,20 +119,17 @@ export function SupportModal({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Soporte y reporte de fallos"
-      onClick={handleResetAndClose}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") handleResetAndClose();
-      }}
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Cerrar ventana de soporte"
+        onClick={handleResetAndClose}
+        className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"
+      />
+      <dialog
+        open
+        aria-label="Soporte y reporte de fallos"
+        className="relative z-10 m-0 w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>
@@ -255,7 +257,7 @@ export function SupportModal({
             </div>
           </form>
         )}
-      </div>
+      </dialog>
     </div>
   );
 }

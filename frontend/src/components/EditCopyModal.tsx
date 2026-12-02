@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { SyntheticEvent } from "react";
 import { biblioApi, BookCopy, PhysicalCondition } from "@/lib/api";
 
 interface EditCopyModalProps {
@@ -46,7 +47,7 @@ export function EditCopyModal({
 
   if (!copy) return null;
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!copy) return;
     setSaving(true);
@@ -73,20 +74,17 @@ export function EditCopyModal({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Editar ejemplar ${copy.inscriptionNumber}`}
-      onClick={onClose}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Cerrar ventana"
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"
+      />
+      <dialog
+        open
+        aria-label={`Editar ejemplar ${copy.inscriptionNumber}`}
+        className="relative z-10 m-0 w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl"
       >
         <div className="mb-4 flex items-start justify-between gap-2">
           <div>
@@ -113,7 +111,10 @@ export function EditCopyModal({
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label htmlFor="edit-copy-physical-condition" className="mb-1 block text-xs font-medium text-slate-300">
+            <label
+              htmlFor="edit-copy-physical-condition"
+              className="mb-1 block text-xs font-medium text-slate-300"
+            >
               Estado físico del ejemplar
             </label>
             <select
@@ -132,7 +133,10 @@ export function EditCopyModal({
           </div>
 
           <div>
-            <label htmlFor="edit-copy-status" className="mb-1 block text-xs font-medium text-slate-300">
+            <label
+              htmlFor="edit-copy-status"
+              className="mb-1 block text-xs font-medium text-slate-300"
+            >
               Disponibilidad
             </label>
             <select
@@ -176,7 +180,7 @@ export function EditCopyModal({
               onChange={(e) => setInLibrary(e.target.checked)}
               className="rounded border-slate-600"
             />
-            Verificado físicamente en biblioteca (inventario)
+            <span>Verificado físicamente en biblioteca (inventario)</span>
           </label>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -196,7 +200,7 @@ export function EditCopyModal({
             </button>
           </div>
         </form>
-      </div>
+      </dialog>
     </div>
   );
 }
