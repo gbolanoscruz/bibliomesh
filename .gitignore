@@ -29,3 +29,5 @@ next-env.d.ts
 .vscode/
 .DS_Store
 Thumbs.db
+
+frontend/coverage
