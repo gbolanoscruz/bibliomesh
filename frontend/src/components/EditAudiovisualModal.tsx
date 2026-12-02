@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { SyntheticEvent } from "react";
 import { AudiovisualResource, biblioApi } from "@/lib/api";
 
 interface EditAudiovisualModalProps {
@@ -47,7 +48,7 @@ export function EditAudiovisualModal({
 
   if (!item) return null;
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!item) return;
     setSaving(true);
@@ -74,20 +75,17 @@ export function EditAudiovisualModal({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Editar ${item.inscriptionNumber}`}
-      onClick={onClose}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Cerrar ventana"
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"
+      />
+      <dialog
+        open
+        aria-label={`Editar ${item.inscriptionNumber}`}
+        className="relative z-10 m-0 w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-white">
@@ -177,7 +175,7 @@ export function EditAudiovisualModal({
             </button>
           </div>
         </form>
-      </div>
+      </dialog>
     </div>
   );
 }

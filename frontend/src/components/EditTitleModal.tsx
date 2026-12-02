@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { SyntheticEvent } from "react";
 import { biblioApi, BibliographicTitle } from "@/lib/api";
 
 interface EditTitleModalProps {
@@ -92,7 +93,7 @@ export function EditTitleModal({ book, onClose, onSaved }: EditTitleModalProps) 
     }
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!book) return;
     setSaving(true);
@@ -112,27 +113,26 @@ export function EditTitleModal({ book, onClose, onSaved }: EditTitleModalProps) 
       onSaved(updated);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudieron guardar los cambios");
+      setError(
+        err instanceof Error ? err.message : "No se pudieron guardar los cambios"
+      );
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Editar ${book.title}`}
-      onClick={onClose}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Cerrar ventana"
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"
+      />
+      <dialog
+        open
+        aria-label={`Editar ${book.title}`}
+        className="relative z-10 m-0 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-white">✏️ Editar Libro</h2>
@@ -266,7 +266,7 @@ export function EditTitleModal({ book, onClose, onSaved }: EditTitleModalProps) 
             </button>
           </div>
         </form>
-      </div>
+      </dialog>
     </div>
   );
 }
