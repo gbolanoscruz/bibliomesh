@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { SyntheticEvent, useEffect, useState } from "react";
 import { biblioApi, DashboardStats, SchoolOption } from "@/lib/api";
 import {
   AdminSession,
@@ -88,7 +88,7 @@ export default function HomePage() {
     setTheme(savedTheme);
     document.documentElement.dataset.theme = savedTheme;
 
-    loadStats();
+    void loadStats();
     biblioApi
       .listPublicSchools()
       .then(setSchools)
@@ -101,10 +101,10 @@ export default function HomePage() {
     if (normalized) {
       saveSchoolCodeCookie(normalized);
     }
-    loadStats(normalized);
+    void loadStats(normalized);
   }
 
-  async function handleAdminLogin(e: FormEvent) {
+  async function handleAdminLogin(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoggingIn(true);
     setBanner(null);
@@ -131,7 +131,7 @@ export default function HomePage() {
         type: "ok",
         msg: `Sesión iniciada como ${session.fullName || session.email} (${session.role}).`,
       });
-      loadStats();
+      void loadStats();
     } catch (err) {
       setBanner({
         type: "err",
@@ -160,7 +160,7 @@ export default function HomePage() {
     });
   }
 
-  
+  const schoolBadge = adminSession?.schoolCode ? ` · ${adminSession.schoolCode}` : "";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -171,9 +171,7 @@ export default function HomePage() {
           </h1>
           <p className="text-sm text-slate-400">
             {isAdmin
-              ? `Admin: ${adminSession?.fullName || adminSession?.email} (${adminSession?.role}${
-                  adminSession?.schoolCode ? ` · ${adminSession.schoolCode}` : ""
-                })`
+              ? `Admin: ${adminSession?.fullName || adminSession?.email} (${adminSession?.role}${schoolBadge})`
               : "Modo lector libre (sin login) · Consulta de catálogo por biblioteca"}
           </p>
         </div>

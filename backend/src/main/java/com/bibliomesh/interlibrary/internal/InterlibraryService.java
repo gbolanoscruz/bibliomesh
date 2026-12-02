@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.time.ZoneId;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class InterlibraryService {
 
+    private static final String DIRECTION_INCOMING = "INCOMING";
+    private static final String DIRECTION_OUTGOING = "OUTGOING";
+    private static final ZoneId APP_ZONE = ZoneId.of("America/Costa_Rica");
     private final JdbcTemplate jdbcTemplate;
 
     public InterlibraryService(JdbcTemplate jdbcTemplate) {
@@ -86,9 +90,14 @@ public class InterlibraryService {
 
     @Transactional
     public IllLoanResponse createRequest(CreateIllRequest req, AuthPrincipal principal) {
-        Long requestingSchoolId = principal.isSuperAdmin()
-                ? (req.requestingSchoolId() != null ? req.requestingSchoolId() : principal.schoolId())
-                : principal.schoolId();
+        Long requestingSchoolId;
+        if (principal.isSuperAdmin()) {
+            requestingSchoolId = req.requestingSchoolId() != null
+                    ? req.requestingSchoolId()
+                    : principal.schoolId();
+        } else {
+            requestingSchoolId = principal.schoolId();
+        }
 
         if (requestingSchoolId == null) {
             throw new ResponseStatusException(
@@ -116,8 +125,8 @@ public class InterlibraryService {
 
         String requestCode = "ILL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         LocalDate dueDate = req.desiredDueDate() != null
-                ? req.desiredDueDate()
-                : LocalDate.now().plusDays(15);
+        ? req.desiredDueDate()
+        : LocalDate.now(APP_ZONE).plusDays(15);
 
         Long id = jdbcTemplate.queryForObject(
                 """
@@ -142,9 +151,9 @@ public class InterlibraryService {
 
         StringBuilder sql = new StringBuilder(BASE_SELECT);
         if (schoolId != null) {
-            if ("INCOMING".equals(filter)) {
+            if (DIRECTION_INCOMING.equals(filter)) {
                 sql.append(" WHERE il.lending_school_id = ? ");
-            } else if ("OUTGOING".equals(filter)) {
+            } else if (DIRECTION_OUTGOING.equals(filter)) {
                 sql.append(" WHERE il.requesting_school_id = ? ");
             } else {
                 sql.append(" WHERE (il.requesting_school_id = ? OR il.lending_school_id = ?) ");
@@ -155,7 +164,7 @@ public class InterlibraryService {
         if (schoolId == null) {
             return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> mapRow(rs, principal));
         }
-        if ("INCOMING".equals(filter) || "OUTGOING".equals(filter)) {
+        if (DIRECTION_INCOMING.equals(filter) || DIRECTION_OUTGOING.equals(filter)) {
             return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> mapRow(rs, principal), schoolId);
         }
         return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> mapRow(rs, principal), schoolId, schoolId);
@@ -435,10 +444,14 @@ public class InterlibraryService {
     private IllLoanResponse mapRow(java.sql.ResultSet rs, AuthPrincipal principal) throws java.sql.SQLException {
         Long reqSchoolId = rs.getLong("requesting_school_id");
         Long lendSchoolId = rs.getLong("lending_school_id");
-        String direction = principal.isSuperAdmin()
-                ? "ADMIN"
-                : (reqSchoolId.equals(principal.schoolId()) ? "OUTGOING" : "INCOMING");
-
+        String direction;
+        if (principal.isSuperAdmin()) {
+            direction = "ADMIN";
+        } else if (reqSchoolId.equals(principal.schoolId())) {
+            direction = DIRECTION_OUTGOING;
+        } else {
+            direction = DIRECTION_INCOMING;
+        }
         return new IllLoanResponse(
                 rs.getLong("id"),
                 rs.getString("request_code"),
