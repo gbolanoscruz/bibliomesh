@@ -27,20 +27,7 @@ public class PatronService implements PatronsApi {
         String idNumber = req.identificationNumber().trim();
         Patron patron = patronRepository.findByIdentificationNumberIgnoreCase(idNumber)
                 .orElseGet(Patron::new);
-
-        patron.setIdentificationNumber(idNumber);
-        patron.setFirstName(req.firstName().trim());
-        patron.setFirstSurname(trimOrNull(req.firstSurname()));
-        patron.setSecondSurname(trimOrNull(req.secondSurname()));
-        patron.setPatronType(req.patronType() != null ? req.patronType() : PatronType.STUDENT);
-        patron.setGradeSection(trimOrNull(req.gradeSection()));
-        patron.setPhone(trimOrNull(req.phone()));
-        patron.setEmail(trimOrNull(req.email()));
-        patron.setObservations(trimOrNull(req.observations()));
-        patron.setActive(true);
-        patron.setUpdatedAt(OffsetDateTime.now());
-
-        return toResponse(patronRepository.save(patron));
+        return toResponse(patronRepository.save(applyUpsert(patron, req, idNumber, null, false)));
     }
 
     @Transactional(readOnly = true)
@@ -131,21 +118,7 @@ public class PatronService implements PatronsApi {
                 ? patronRepository.findBySchoolIdAndIdentificationNumberIgnoreCase(schoolId, idNumber)
                 : patronRepository.findByIdentificationNumberIgnoreCase(idNumber))
                 .orElseGet(Patron::new);
-
-        patron.setSchoolId(schoolId);
-        patron.setIdentificationNumber(idNumber);
-        patron.setFirstName(req.firstName().trim());
-        patron.setFirstSurname(trimOrNull(req.firstSurname()));
-        patron.setSecondSurname(trimOrNull(req.secondSurname()));
-        patron.setPatronType(req.patronType() != null ? req.patronType() : PatronType.STUDENT);
-        patron.setGradeSection(trimOrNull(req.gradeSection()));
-        patron.setPhone(trimOrNull(req.phone()));
-        patron.setEmail(trimOrNull(req.email()));
-        patron.setObservations(trimOrNull(req.observations()));
-        patron.setActive(true);
-        patron.setUpdatedAt(OffsetDateTime.now());
-
-        return toResponse(patronRepository.save(patron));
+        return toResponse(patronRepository.save(applyUpsert(patron, req, idNumber, schoolId, true)));
     }
 
     @Transactional(readOnly = true)
@@ -188,5 +161,28 @@ public class PatronService implements PatronsApi {
         patron.setActive(false);
         patron.setUpdatedAt(OffsetDateTime.now());
         patronRepository.save(patron);
+    }
+
+    private static Patron applyUpsert(
+            Patron patron,
+            UpsertPatronRequest req,
+            String identificationNumber,
+            Long schoolId,
+            boolean updateSchoolId) {
+        if (updateSchoolId) {
+            patron.setSchoolId(schoolId);
+        }
+        patron.setIdentificationNumber(identificationNumber);
+        patron.setFirstName(req.firstName().trim());
+        patron.setFirstSurname(trimOrNull(req.firstSurname()));
+        patron.setSecondSurname(trimOrNull(req.secondSurname()));
+        patron.setPatronType(req.patronType() != null ? req.patronType() : PatronType.STUDENT);
+        patron.setGradeSection(trimOrNull(req.gradeSection()));
+        patron.setPhone(trimOrNull(req.phone()));
+        patron.setEmail(trimOrNull(req.email()));
+        patron.setObservations(trimOrNull(req.observations()));
+        patron.setActive(true);
+        patron.setUpdatedAt(OffsetDateTime.now());
+        return patron;
     }
 }

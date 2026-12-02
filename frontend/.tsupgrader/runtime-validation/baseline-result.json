@@ -1,0 +1,107 @@
+{
+  "planHash": "ba46283bde122ccca3e1dd6cf12858360f47ab0a37a54a65ebc2fd6d61936d31",
+  "phase": "baseline",
+  "recordedAtUtc": "2026-12-02T23:18:25.2364120Z",
+  "retryCount": 0,
+  "resetBaseline": true,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 37788,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E bibliomesh-frontend@0.1.0 test\r\n\u003E vitest run\r\n\r\n\r\n RUN  v5.1.2 C:/Code/bibliomesh/frontend\r\n\r\n\r\n Test Files  16 passed (16)\r\n      Tests  46 passed (46)\r\n   Start at  17:18:21\r\n   Duration  3.99s (environment 51%, setup 23%, tests 17%, transform 4%, import 3%, worker 1%)\r\n\r\nEnvironment  jsdom was created 16 times \u00B7 10.93s total, 51% of tracked time\r\n             create it once per worker with pool: \u0027vmThreads\u0027 (keeps per-file isolation) or isolate: false (shares it across files)\r\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\r\n\r\n",
+        "durationMs": 5017,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 46,
+          "testsPassed": 46,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "dev-server-serves-home",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022es\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/src_app_globals_162hn9oqc8uss.css\u0022 data-precedence=\u0022next_static/chunks/src_app_globals_162hn9oqc8uss.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0e27i7-3y4qvy._.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1qbtdezxzgjrw._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jmam7qwg.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_0b8pxyeiy7d15._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_client_0eb3my-z57ggn._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_1pux2tz4e9ns4._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqwj2323d._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-_0fchecvzksp84._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_219uq1sj0q91c._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_11z0esw1whiw4._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_1sch_lpgk6_bk._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react_0qox21c46arid._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Ctitle\u003EBiblioMesh \u2014 School Library \u0026amp; Federated OPAC\u003C/title\u003E\u003Cmeta name=\u0022description\u0022 content=\u0022Modular school library management system with ISBN lookup, barcode circulation, and federated interlibrary loans.\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_build_polyfills_polyfill-nomodule.js\u0022 noModule=\u0022\u0022\u003E\u003C/script\u003E\u003C/head\u003E\u003Cbody class=\u0022min-h-screen bg-slate-950 text-slate-100 antialiased\u0022\u003E\u003Cdiv hidden=\u0022\u0022\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003C/div\u003E\u003Cdiv class=\u0022mx-auto max-w-6xl px-4 py-8\u0022\u003E\u003Cheader class=\u0022mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5\u0022\u003E\u003Cdiv\u003E\u003Ch1 class=\u0022text-2xl font-bold tracking-tight text-emerald-400\u0022\u003E\uD83D\uDCDA BiblioMesh\u003C/h1\u003E\u003Cp class=\u0022text-sm text-slate-400\u0022\u003EModo lector libre (sin login) \u00B7 Consulta de cat\u00E1logo por biblioteca\u003C/p\u003E\u003C/div\u003E\u003Cdiv class=\u0022flex flex-wrap items-center gap-2\u0022\u003E\u003Cselect aria-label=\u0022Seleccionar biblioteca o escuela\u0022 class=\u0022rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 disabled:opacity-70\u0022\u003E\u003Coption value=\u0022\u0022 selected=\u0022\u0022\u003ETodas las bibliotecas\u003C/option\u003E\u003C/select\u003E\u003Cselect aria-label=\u0022Seleccionar tema visual\u0022 class=\u0022rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200\u0022\u003E\u003Coption value=\u0022dark\u0022 selected=\u0022\u0022\u003E\uD83C\uDF19 Oscuro\u003C/option\u003E\u003Coption value=\u0022light\u0022\u003E\u2600\uFE0F Claro\u003C/option\u003E\u003Coption value=\u0022blue\u0022\u003E\uD83C\uDF0A Azul\u003C/option\u003E\u003Coption value=\u0022pink\u0022\u003E\uD83C\uDF38 Rosado\u003C/option\u003E\u003C/select\u003E\u003Cbutton type=\u0022button\u0022 class=\u0022rounded-lg bg-sky-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400\u0022\u003EAdmin Login\u003C/button\u003E\u003C/div\u003E\u003C/header\u003E\u003Cdiv class=\u0022grid gap-6 grid-cols-1\u0022\u003E\u003Cmain class=\u0022space-y-4\u0022\u003E\u003Cdiv class=\u0022flex flex-wrap items-center gap-2\u0022\u003E\u003Cbutton type=\u0022button\u0022 class=\u0022rounded-lg px-3 py-1.5 text-sm font-semibold transition bg-emerald-500 text-slate-950\u0022\u003E\uD83D\uDCDA Libros (\u003C!-- --\u003E0\u003C!-- --\u003E)\u003C/button\u003E\u003Cbutton type=\u0022button\u0022 class=\u0022rounded-lg px-3 py-1.5 text-sm font-semibold transition border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800\u0022\u003E\uD83C\uDFAC Audiovisuales y Material Did\u00E1ctico\u003C/button\u003E\u003C/div\u003E\u003Cdiv class=\u0022flex gap-2\u0022\u003E\u003Cinput placeholder=\u0022Buscar libros por t\u00EDtulo, autor, ISBN o inscripci\u00F3n...\u0022 cl\n\u2026[truncated]",
+        "durationMs": 38
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Users\\gbola\\scoop\\apps\\nodejs-lts\\current\\npm.CMD",
+        "args": [
+          "install",
+          "--no-package-lock"
+        ],
+        "cwd": "C:\\Code\\bibliomesh\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "devServer",
+        "resolvedExecutable": "C:\\Users\\gbola\\scoop\\apps\\nodejs-lts\\current\\npm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--hostname",
+          "127.0.0.1",
+          "--port",
+          "3000"
+        ],
+        "cwd": "C:\\Code\\bibliomesh\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Users\\gbola\\scoop\\apps\\nodejs-lts\\current\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Code\\bibliomesh\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "dev-server-serves-home",
+        "resolvedExecutable": "C:\\Users\\gbola\\scoop\\apps\\nodejs-lts\\current\\npm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--hostname",
+          "127.0.0.1",
+          "--port",
+          "3000"
+        ],
+        "cwd": "C:\\Code\\bibliomesh\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

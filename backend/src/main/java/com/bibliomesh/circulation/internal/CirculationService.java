@@ -64,13 +64,8 @@ public class CirculationService {
                         HttpStatus.CONFLICT, "Book copy is not available for loan: " + copy.inscriptionNumber());
             }
 
-            Loan loan = new Loan();
-            loan.setLoanCode("P-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-            loan.setPatronId(patron.id());
+            Loan loan = createLoan(patron.id(), req, null);
             loan.setCopyId(copy.copyId());
-            loan.setDueDate(req.dueDate());
-            loan.setNotes(trimOrNull(req.notes()));
-            loan.setStatus(LoanStatus.ACTIVE);
 
             catalogApi.updateCopyStatus(copy.copyId(), CopyStatus.LOANED);
             Loan saved = loanRepository.save(loan);
@@ -88,13 +83,8 @@ public class CirculationService {
                         HttpStatus.CONFLICT, "Tech resource is not available for loan: " + tech.assetTag());
             }
 
-            Loan loan = new Loan();
-            loan.setLoanCode("P-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-            loan.setPatronId(patron.id());
+            Loan loan = createLoan(patron.id(), req, null);
             loan.setTechResourceId(tech.id());
-            loan.setDueDate(req.dueDate());
-            loan.setNotes(trimOrNull(req.notes()));
-            loan.setStatus(LoanStatus.ACTIVE);
 
             catalogApi.updateTechResourceStatus(tech.id(), TechResourceStatus.LOANED);
             Loan saved = loanRepository.save(loan);
@@ -277,14 +267,11 @@ public class CirculationService {
                         HttpStatus.CONFLICT, "Book copy is not available for loan: " + copy.inscriptionNumber());
             }
 
-            Loan loan = new Loan();
-            loan.setSchoolId(principalSchoolId != null ? principalSchoolId : copySchoolId);
-            loan.setLoanCode("P-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-            loan.setPatronId(patron.id());
+            Loan loan = createLoan(
+                    patron.id(),
+                    req,
+                    principalSchoolId != null ? principalSchoolId : copySchoolId);
             loan.setCopyId(copy.copyId());
-            loan.setDueDate(req.dueDate());
-            loan.setNotes(trimOrNull(req.notes()));
-            loan.setStatus(LoanStatus.ACTIVE);
 
             catalogApi.updateCopyStatus(copy.copyId(), CopyStatus.LOANED);
             Loan saved = loanRepository.save(loan);
@@ -302,14 +289,11 @@ public class CirculationService {
                         HttpStatus.CONFLICT, "Tech resource is not available for loan: " + tech.assetTag());
             }
 
-            Loan loan = new Loan();
-            loan.setSchoolId(principalSchoolId != null ? principalSchoolId : patronSchoolId);
-            loan.setLoanCode("P-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-            loan.setPatronId(patron.id());
+            Loan loan = createLoan(
+                    patron.id(),
+                    req,
+                    principalSchoolId != null ? principalSchoolId : patronSchoolId);
             loan.setTechResourceId(tech.id());
-            loan.setDueDate(req.dueDate());
-            loan.setNotes(trimOrNull(req.notes()));
-            loan.setStatus(LoanStatus.ACTIVE);
 
             catalogApi.updateTechResourceStatus(tech.id(), TechResourceStatus.LOANED);
             Loan saved = loanRepository.save(loan);
@@ -487,5 +471,19 @@ public class CirculationService {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static Loan createLoan(
+            Long patronId,
+            CheckoutRequest req,
+            Long schoolId) {
+        Loan loan = new Loan();
+        loan.setSchoolId(schoolId);
+        loan.setLoanCode("P-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        loan.setPatronId(patronId);
+        loan.setDueDate(req.dueDate());
+        loan.setNotes(trimOrNull(req.notes()));
+        loan.setStatus(LoanStatus.ACTIVE);
+        return loan;
     }
 }
