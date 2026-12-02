@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { SyntheticEvent } from "react";
 import {
   biblioApi,
   IllLoanRecord,
@@ -11,10 +12,10 @@ import {
 import { AdminSession } from "@/lib/session";
 
 interface InterlibraryTabProps {
-  adminSession: AdminSession | null;
-  schools: SchoolOption[];
-  selectedSchoolCode: string;
-  onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
+  readonly adminSession: AdminSession | null;
+  readonly schools: readonly SchoolOption[];
+  readonly selectedSchoolCode: string;
+  readonly onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
 }
 
 type DirectionFilter = "ALL" | "INCOMING" | "OUTGOING";
@@ -158,10 +159,10 @@ export function InterlibraryTab({
   );
 
   useEffect(() => {
-    loadLoans(direction);
+    void loadLoans(direction);
   }, [direction, loadLoans]);
 
-  async function handleSearch(e: FormEvent) {
+  async function handleSearch(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     const q = searchQuery.trim();
     if (q.length < 2) {
@@ -193,7 +194,7 @@ export function InterlibraryTab({
     }
   }
 
-  async function handleCreateRequest(e: FormEvent) {
+  async function handleCreateRequest(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!requestTarget) return;
     setSubmittingRequest(true);
@@ -233,7 +234,7 @@ export function InterlibraryTab({
     setApproveDueDate(loan.dueDate || defaultDueDate());
   }
 
-  async function handleConfirmAction(e: FormEvent) {
+  async function handleConfirmAction(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!pendingAction) return;
     setSubmittingAction(true);
@@ -618,7 +619,7 @@ export function InterlibraryTab({
               </p>
             </div>
             <label className="block text-xs text-slate-300">
-              Fecha de devolución estimada
+              <span className="block">Fecha de devolución estimada</span>
               <input
                 type="date"
                 value={desiredDueDate}
@@ -627,7 +628,7 @@ export function InterlibraryTab({
               />
             </label>
             <label className="block text-xs text-slate-300">
-              Notas institucionales (sin datos de estudiantes)
+              <span className="block">Notas institucionales (sin datos de estudiantes)</span>
               <textarea
                 rows={3}
                 value={requestNotes}
@@ -671,7 +672,7 @@ export function InterlibraryTab({
             </p>
             {pendingAction.action === "approve" && (
               <label className="block text-xs text-slate-300">
-                Fecha de vencimiento acordada
+                <span className="block">Fecha de vencimiento acordada</span>
                 <input
                   type="date"
                   value={approveDueDate}
@@ -681,7 +682,7 @@ export function InterlibraryTab({
               </label>
             )}
             <label className="block text-xs text-slate-300">
-              Observaciones (opcional)
+              <span className="block">Observaciones (opcional)</span>
               <textarea
                 rows={3}
                 value={actionNotes}

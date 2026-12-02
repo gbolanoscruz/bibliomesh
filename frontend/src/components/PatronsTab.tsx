@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { biblioApi, PatronRecord } from "@/lib/api";
 
 interface PatronsTabProps {
-  onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
+  readonly onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
 }
 
 type PatronType = "STUDENT" | "TEACHER" | "STAFF" | "PARTNER_LIBRARY";
@@ -46,7 +46,7 @@ export function PatronsTab({ onBanner }: PatronsTabProps) {
   }
 
   useEffect(() => {
-    loadPatrons("");
+    void loadPatrons("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -199,14 +199,14 @@ export function PatronsTab({ onBanner }: PatronsTabProps) {
               value={patronQuery}
               onChange={(e) => {
                 setPatronQuery(e.target.value);
-                loadPatrons(e.target.value);
+                void loadPatrons(e.target.value);
               }}
               placeholder="Buscar código o sección..."
               className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs"
             />
             <button
               type="button"
-              onClick={() => loadPatrons()}
+              onClick={() => void loadPatrons()}
               className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold hover:bg-slate-700"
             >
               {loadingPatrons ? "Cargando..." : "Refrescar"}

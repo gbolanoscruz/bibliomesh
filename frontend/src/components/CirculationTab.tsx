@@ -4,8 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { biblioApi, LoanRecord, RoomConsultation } from "@/lib/api";
 
 interface CirculationTabProps {
-  onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
-  onStatsChanged: () => void;
+  readonly onBanner: (banner: { type: "ok" | "err"; msg: string } | null) => void;
+  readonly onStatsChanged: () => void;
 }
 
 export function CirculationTab({
@@ -36,8 +36,8 @@ export function CirculationTab({
   }
 
   useEffect(() => {
-    loadActiveLoans();
-    loadRoomConsultations();
+    void loadActiveLoans();
+    void loadRoomConsultations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -155,7 +155,7 @@ export function CirculationTab({
             onKeyDown={(e) => {
               if (e.key === "Enter" && !patronId.trim()) {
                 e.preventDefault();
-                handleQuickReturn(itemCode);
+                void handleQuickReturn(itemCode);
               }
             }}
             placeholder="Código de inscripción o placa de recurso"

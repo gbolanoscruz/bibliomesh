@@ -8,8 +8,8 @@ export interface LabelQueueItem {
 }
 
 interface LabelsTabProps {
-  labelQueue: LabelQueueItem[];
-  onClear: () => void;
+  readonly labelQueue: readonly LabelQueueItem[];
+  readonly onClear: () => void;
 }
 
 export function LabelsTab({ labelQueue, onClear }: LabelsTabProps) {

@@ -4,9 +4,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { AudiovisualResource, biblioApi } from "@/lib/api";
 
 interface EditAudiovisualModalProps {
-  item: AudiovisualResource | null;
-  onClose: () => void;
-  onSaved: (updated: AudiovisualResource) => void;
+  readonly item: AudiovisualResource | null;
+  readonly onClose: () => void;
+  readonly onSaved: (updated: AudiovisualResource) => void;
 }
 
 export function EditAudiovisualModal({
@@ -79,6 +79,10 @@ export function EditAudiovisualModal({
       aria-modal="true"
       aria-label={`Editar ${item.inscriptionNumber}`}
       onClick={onClose}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+      }}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
     >
       <div
